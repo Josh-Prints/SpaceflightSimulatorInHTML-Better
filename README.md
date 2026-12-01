@@ -1,13 +1,15 @@
 # Spaceflight Sim (SFSiHTML)
 
-This is a SINGULAR file. The whole game sits in the single file 'SpaceflightSimulatorIn.HTML'. Real simple.
+This is a SINGULAR file. The whole game sits in the single file 'index.html'. Real simple.
 Spaceflight is compressed is the compressed version of this. Wow.
 
 Current version as of readme update: **vR1.6.0**
 
 ## Running it
 
-Open in browser on any modern os using.. whatever your version of file explorer is. It's the most compatible thing on the whole damn planet. No server, no install, no npm, and certainly no BS. Progress (saved rockets, settings, procedural galaxy state) is stored in the browser via `localStorage`/exported save strings, so it persists between sessions on the same browser/device. 
+**Play online:** https://josh-prints.github.io/SpaceflightSimulatorInHTML-Better/
+
+Or download `index.html` and open it in a browser on any modern os using.. whatever your version of file explorer is. It's the most compatible thing on the whole damn planet. No server, no install, no npm, and certainly no BS. Progress (saved rockets, settings, procedural galaxy state) is stored in the browser via `localStorage`/exported save strings, so it persists between sessions on the same browser/device. 
 
 The game is designed to work on enrolled school chormebooks by creating a mostly unblockable webpage (file://). Also doesn't require any installing (which would usually be blocked)
 
