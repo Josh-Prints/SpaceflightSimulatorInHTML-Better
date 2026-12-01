@@ -1786,17 +1786,23 @@
   }
   let moonAngleSeed = 0;
 
+  const PLANET_GRAVITY_SCALE = .1;
+
   function deriveOrbitingBody(def, parent, index, total, tuning) {
     tuning = tuning || {};
     const gmBoost = tuning.gmBoost !== undefined ? tuning.gmBoost : 10;
     const radius = def.radius !== undefined ? def.radius : def.radiusMod * parent.radius;
     const distance = def.distAU !== undefined ? def.distAU * AU : def.distMod * parent.radius;
     const GMbase = def.surfG * radius * radius;
-    const GM = GMbase * gmBoost;
+    // GMrails keeps the old boosted value so planet/moon orbits and SOI sizes stay exactly as before, while GM
+    // (what ships actually feel) is scaled so surface gravity equals the body's real-ish surfG (Earth: 11 m/s^2).
+    const GMrails = GMbase * gmBoost;
+    const GM = GMrails * PLANET_GRAVITY_SCALE;
+    const parentGMrails = parent.GMrails || parent.GM;
     const omega = def.periodDays !== undefined ? 2 * Math.PI / (def.periodDays / 365.25 * ORBIT_YEAR_SECONDS / Math
-      .sqrt(gmBoost)) : Math.sqrt(parent.GM / (distance * distance * distance));
+      .sqrt(gmBoost)) : Math.sqrt(parentGMrails / (distance * distance * distance));
     const initialAngle = tuning.angleSeed !== undefined ? tuning.angleSeed : index / total * Math.PI * 2;
-    const soi = hillSOI(radius, GMbase, distance, parent.GM, tuning);
+    const soi = hillSOI(radius, GMbase, distance, parentGMrails, tuning);
     const ecc = eccFromMod(def.eccMod);
     const periArg = def.periArg !== undefined ? def.periArg : hashAngle(def.key || parent.key + "_" + index);
     const body = Object.assign({}, def, {
@@ -1805,6 +1811,7 @@
       distance: distance,
       GM: GM,
       GMbase: GMbase,
+      GMrails: GMrails,
       omega: omega,
       initialAngle: initialAngle,
       soi: soi,
@@ -3783,8 +3790,8 @@
       h: 3,
       dryMass: 500,
       fuel: 0,
-      thrust: 9e5,
-      fuelRate: 25,
+      thrust: 81000,
+      fuelRate: 28,
       color: "#ff8a4c",
       type: "engine",
       cat: "Engines",
@@ -3797,8 +3804,8 @@
       h: 6,
       dryMass: 650,
       fuel: 0,
-      thrust: 19e5,
-      fuelRate: 45,
+      thrust: 198000,
+      fuelRate: 60,
       color: "#ff5c4c",
       type: "engine",
       cat: "Engines",
@@ -3811,8 +3818,8 @@
       h: 3,
       dryMass: 450,
       fuel: 0,
-      thrust: 272e4,
-      fuelRate: 150,
+      thrust: 330000,
+      fuelRate: 140,
       color: "#1a1a1a",
       type: "engine",
       cat: "Engines",
@@ -3825,8 +3832,8 @@
       h: 6,
       dryMass: 700,
       fuel: 0,
-      thrust: 192e5,
-      fuelRate: 1500,
+      thrust: 2300000,
+      fuelRate: 1000,
       color: "#0e0e0e",
       type: "engine",
       cat: "Engines",
@@ -3839,7 +3846,7 @@
       h: 1,
       dryMass: 40,
       fuel: 0,
-      thrust: 3e3,
+      thrust: 1e3,
       fuelRate: .25,
       color: "#8fe6ff",
       type: "engine",
@@ -3854,8 +3861,8 @@
       h: 4,
       dryMass: 560,
       fuel: 0,
-      thrust: 13e5,
-      fuelRate: 33,
+      thrust: 120000,
+      fuelRate: 40,
       color: "#c9a227",
       type: "engine",
       cat: "Engines",
@@ -3868,8 +3875,8 @@
       h: 7,
       dryMass: 1400,
       fuel: 0,
-      thrust: 32e5,
-      fuelRate: 70,
+      thrust: 341000,
+      fuelRate: 110,
       color: "#d0d4da",
       type: "engine",
       cat: "Engines",
@@ -3882,8 +3889,8 @@
       h: 8,
       dryMass: 2600,
       fuel: 0,
-      thrust: 6e6,
-      fuelRate: 130,
+      thrust: 832000,
+      fuelRate: 260,
       color: "#e07a2c",
       type: "engine",
       cat: "Engines",
@@ -3969,8 +3976,8 @@
       h: 1,
       dryMass: 80,
       fuel: 0,
-      thrust: 12e4,
-      fuelRate: 3,
+      thrust: 1500,
+      fuelRate: 0.6,
       color: "#5cc9ff",
       type: "rcs",
       cat: "Utility",
@@ -7333,7 +7340,8 @@
           dy = b.pos.y - a.pos.y;
         const dist = Math.hypot(dx, dy) || 1e-4;
         const dockCoarseRange = shipCollisionRadius(a) + shipCollisionRadius(b) + DOCK_SNAP_RADIUS;
-        if (hasDockPort(a) && hasDockPort(b) && dist < dockCoarseRange) {
+        const justSeparated = a._sepIgnore === b.id || b._sepIgnore === a.id;
+        if (!justSeparated && hasDockPort(a) && hasDockPort(b) && dist < dockCoarseRange) {
           const docksA = a.parts.filter(pp => PARTS[pp.id].type === "dock");
           const docksB = b.parts.filter(pp => PARTS[pp.id].type === "dock");
           let merged = false;
@@ -7359,6 +7367,13 @@
           if (merged) return
         }
         const minDist = shipCollisionRadius(a) + shipCollisionRadius(b);
+        if (a._sepIgnore === b.id || b._sepIgnore === a.id) {
+          if (dist >= minDist) {
+            if (a._sepIgnore === b.id) a._sepIgnore = null;
+            if (b._sepIgnore === a.id) b._sepIgnore = null
+          }
+          continue
+        }
         if (dist >= minDist) continue;
         const relSpeed = Math.hypot(a.vel.x - b.vel.x, a.vel.y - b.vel.y);
         if (relSpeed > SHIP_COLLIDE_SAFE_SPEED) {
@@ -8445,7 +8460,12 @@
     const sh = activeShip();
     if (!sh) return;
     if (sh.status === "landed") {
+      if (!shipControllable(sh)) {
+        showToast(sh.name + " has no command pod - it can't be controlled.");
+        return
+      }
       sh.status = "flying";
+      sh.angVel = 0;
       sh.statusMsg = "";
       sh.landedRelPos = null;
       sh.landedOnPlanet = null;
@@ -8460,6 +8480,10 @@
       return
     }
     if (sh.status !== "flying") return;
+    if (!shipControllable(sh)) {
+      showToast(sh.name + " has no command pod - it can't be controlled.");
+      return
+    }
     if (warp > MAX_CONTROL_WARP) setWarp(1);
     sh.engineOn = !sh.engineOn;
     updateEngineBtn()
@@ -8901,26 +8925,223 @@
     }
   }
 
+  // World position of the centre of mass the sprite uses (same weights as buildSprite), in the ship's current frame.
+  function spriteComWorld(sh, parts) {
+    let x = 0,
+      y = 0,
+      m = 0;
+    parts.forEach(pp => {
+      const d = PARTS[pp.id];
+      const w = d.dryMass + d.fuel;
+      const p = partWorldPos(sh, pp);
+      x += p.x * w;
+      y += p.y * w;
+      m += w
+    });
+    return m > 0 ? {
+      x: x / m,
+      y: y / m
+    } : {
+      x: sh.pos.x,
+      y: sh.pos.y
+    }
+  }
+
+  function pickByUid(obj, parts) {
+    const out = {};
+    if (!obj) return out;
+    parts.forEach(pp => {
+      if (pp.uid in obj) out[pp.uid] = obj[pp.uid]
+    });
+    return out
+  }
+
+  // Fires a separator: the craft splits into two independent ships pushed apart along the separator's axis.
+  // Momentum is conserved; the half without a command pod becomes uncontrollable debris.
   function activateSeparator(ship, sepIdx) {
     const sepPP = ship.parts[sepIdx];
+    if (!sepPP) return;
+    const sepDef = PARTS[sepPP.id];
     const sepFp = placedFootprint(sepPP);
     const others = ship.parts.filter((pp, i) => i !== sepIdx);
     const {
       keep: keep,
       discard: discard
-    } = splitPartsBySeparator(others, sepFp, partRot(sepPP), PARTS[sepPP.id].sideCut);
-    const discarded = discard.length;
-    ship.parts = keep;
-    if (!ship.parts.length) {
+    } = splitPartsBySeparator(others, sepFp, partRot(sepPP), sepDef.sideCut);
+    if (!keep.length) {
       destroyShip(ship, ship.name + " had no parts left after staging.");
       return
     }
+    const flying = ship.status === "flying";
+    // Everything below is measured in the pre-split frame.
+    const keepCom = spriteComWorld(ship, keep);
+    const discCom = discard.length ? spriteComWorld(ship, discard) : null;
+    const mKeep = keep.reduce((a, pp) => a + shipPartMass(ship, pp), 0);
+    const mDisc = discard.reduce((a, pp) => a + shipPartMass(ship, pp), 0);
+    let debris = null;
+    if (discard.length) {
+      shipCounter++;
+      const hasPod = discard.some(pp => PARTS[pp.id].type === "pod");
+      const tankFuel = pickByUid(ship.tankFuel, discard);
+      const ds = statsFromParts(discard);
+      debris = {
+        id: "ship-" + shipCounter,
+        name: hasPod ? "Ship " + shipCounter : ship.name + " Debris",
+        isDebris: !hasPod,
+        parts: discard,
+        sprite: buildSprite(discard),
+        pos: {
+          x: discCom.x,
+          y: discCom.y
+        },
+        vel: {
+          x: ship.vel.x,
+          y: ship.vel.y
+        },
+        angle: ship.angle,
+        angVel: (ship.angVel || 0) + (Math.random() - .5) * .06,
+        dryMass: ds.dryMass,
+        fuel: Object.values(tankFuel).reduce((a, b) => a + b, 0),
+        fuelCap: ds.fuel,
+        thrust: ds.thrust,
+        fuelRate: ds.fuelRate,
+        solarPanels: ds.solarPanels,
+        ionCap: ds.ionStorages * ION_STORAGE_CAPACITY,
+        ionCharge: 0,
+        tankFuel: tankFuel,
+        engineEnabled: pickByUid(ship.engineEnabled, discard),
+        engineConnections: computeEngineConnections(discard),
+        compressorOn: pickByUid(ship.compressorOn, discard),
+        compressorIon: pickByUid(ship.compressorIon, discard),
+        compressorConnections: computeCompressorConnections(discard),
+        engineOn: false,
+        throttle: ship.throttle,
+        chuteDeployed: false,
+        status: ship.status,
+        statusMsg: "",
+        landedOnPlanet: ship.landedOnPlanet || null,
+        landedOnAsteroid: ship.landedOnAsteroid || null,
+        landedRelPos: null,
+        trail: makeTrail(),
+        lastTrailPos: null,
+        _inAtmo: ship._inAtmo,
+        _domBody: ship._domBody,
+        _airDensity: ship._airDensity || 0,
+        partHeat: pickByUid(ship.partHeat, discard)
+      };
+      debris._sepIgnore = ship.id;
+      ship._sepIgnore = debris.id
+    }
+    ship.parts = keep;
     recomputeShipFromParts(ship);
-    showToast(ship.name + ": staged - " + discarded + " part(s) jettisoned.");
+    ship.pos.x = keepCom.x;
+    ship.pos.y = keepCom.y;
+    if (ship.status === "landed" && ship.landedRelPos && (ship.landedOnPlanet || ship.landedOnAsteroid)) {
+      const body = ship.landedOnPlanet || ship.landedOnAsteroid;
+      const bp = planetPositionAt(body, simTime);
+      ship.landedRelPos = {
+        x: ship.pos.x - bp.x,
+        y: ship.pos.y - bp.y
+      }
+    }
+    if (debris) {
+      if (debris.status === "landed") {
+        const body = debris.landedOnPlanet || debris.landedOnAsteroid;
+        if (body) {
+          const bp = planetPositionAt(body, simTime);
+          debris.landedRelPos = {
+            x: debris.pos.x - bp.x,
+            y: debris.pos.y - bp.y
+          }
+        } else debris.status = "flying"
+      }
+      if (flying) {
+        // Separator axis in world space: along the rocket for stack separators, sideways for side separators.
+        const r = ((partRot(sepPP) || 0) % 360 + 360) % 360;
+        const rowCut = (r % 180 === 0) !== !!sepDef.sideCut;
+        const ca = Math.cos(ship.angle),
+          sa = Math.sin(ship.angle);
+        let nx = rowCut ? -sa : ca,
+          ny = rowCut ? -ca : -sa;
+        if ((discCom.x - keepCom.x) * nx + (discCom.y - keepCom.y) * ny < 0) {
+          nx = -nx;
+          ny = -ny
+        }
+        const mT = Math.max(1, mKeep + mDisc);
+        ship.vel.x -= nx * SEP_DELTA_V * mDisc / mT;
+        ship.vel.y -= ny * SEP_DELTA_V * mDisc / mT;
+        debris.vel.x += nx * SEP_DELTA_V * mKeep / mT;
+        debris.vel.y += ny * SEP_DELTA_V * mKeep / mT
+      }
+      ships.push(debris);
+      shipListDirty = true;
+      renderShipList()
+    }
+    showToast(ship.name + ": separated" + (debris ? " - " + debris.name + (debris.isDebris ?
+      " has no command pod and can't be controlled." : " is a separate craft.") : "."));
     renderStagingList();
     renderFuelList();
     updateChuteBtn();
     saveShips()
+  }
+
+  // ---------- Click a part in flight to activate it ----------
+  function partAtScreen(sh, mx, my) {
+    if (!sh || !sh.sprite || sh.status === "crashed") return null;
+    const w = screenToWorld(mx, my);
+    const rx = w.x - sh.pos.x,
+      ry = -(w.y - sh.pos.y);
+    const ca = Math.cos(sh.angle),
+      sa = Math.sin(sh.angle);
+    const ex = rx * ca + ry * sa,
+      ey = -rx * sa + ry * ca;
+    const cx = ex / CELL_WORLD + sh.sprite.comXc + sh.sprite.minC,
+      cy = ey / CELL_WORLD + sh.sprite.comYc + sh.sprite.minR;
+    for (let i = sh.parts.length - 1; i >= 0; i--) {
+      const fp = placedFootprint(sh.parts[i]);
+      if (cx >= fp.col && cx <= fp.col + fp.w && cy >= fp.row && cy <= fp.row + fp.h) return {
+        pp: sh.parts[i],
+        idx: i
+      }
+    }
+    return null
+  }
+
+  function partIsActivatable(pp) {
+    const t = PARTS[pp.id].type;
+    return t === "engine" || t === "separator" || t === "chute" || t === "fuelcompressor"
+  }
+
+  function activatePart(sh, hit) {
+    const pp = hit.pp,
+      d = PARTS[pp.id];
+    if (!shipControllable(sh)) {
+      showToast(sh.name + " has no command pod - it can't be controlled.");
+      return
+    }
+    if (d.type === "separator") {
+      if (sh.status !== "flying") {
+        showToast("Separators can only be fired in flight.");
+        return
+      }
+      if (warp > MAX_CONTROL_WARP) setWarp(1);
+      activateSeparator(sh, hit.idx)
+    } else if (d.type === "engine") {
+      const on = sh.engineEnabled[pp.uid] !== false;
+      sh.engineEnabled[pp.uid] = !on;
+      showToast(d.name + (on ? " shut down." : " armed."));
+      renderStagingList()
+    } else if (d.type === "chute") {
+      if (sh.status !== "flying") return;
+      sh.chuteDeployed = !sh.chuteDeployed;
+      showToast("Parachute " + (sh.chuteDeployed ? "deployed." : "stowed."));
+      updateChuteBtn()
+    } else if (d.type === "fuelcompressor") {
+      if (!sh.compressorOn) sh.compressorOn = {};
+      sh.compressorOn[pp.uid] = !sh.compressorOn[pp.uid];
+      renderStagingList();
+      renderFuelList()
+    }
   }
 
   function renderFuelList() {
@@ -9126,7 +9347,10 @@
   flightCanvas.addEventListener("mousemove", e => {
     const rect = flightCanvas.getBoundingClientRect();
     flightMousePos.x = e.clientX - rect.left;
-    flightMousePos.y = e.clientY - rect.top
+    flightMousePos.y = e.clientY - rect.top;
+    const act = !mapMode && activeShip();
+    const hit = act ? partAtScreen(act, flightMousePos.x, flightMousePos.y) : null;
+    flightCanvas.style.cursor = hit && partIsActivatable(hit.pp) ? "pointer" : ""
   });
   flightCanvas.addEventListener("mousedown", e => {
     if (e.button === 0 && !mapMode) flightMouseDown = true
@@ -9238,6 +9462,16 @@
     if (mapMode) {
       mapHandleClick(mx, my);
       return
+    }
+    {
+      const act = activeShip();
+      const hit = act && act.status !== "crashed" ? partAtScreen(act, mx, my) : null;
+      if (hit && partIsActivatable(hit.pp)) {
+        hideCtxMenu();
+        hidePlanetCtxMenu();
+        activatePart(act, hit);
+        return
+      }
     }
     let bestShipIdx = -1,
       bestShipD = Infinity;
@@ -9978,6 +10212,10 @@
   el("flStageBtn").onclick = () => {
     const sh = activeShip();
     if (!sh || sh.status !== "flying") return;
+    if (!shipControllable(sh)) {
+      showToast(sh.name + " has no command pod - it can't be controlled.");
+      return
+    }
     const idx = nextStageSeparatorIdx(sh);
     if (idx >= 0) activateSeparator(sh, idx)
   };
@@ -10112,7 +10350,7 @@
     if (f._isBeaconClone) return;
     shipListDirty = true;
     if (f === activeShip()) updateEngineBtn();
-    showToast(reason)
+    if (!f.isDebris || f === activeShip()) showToast(reason)
   }
   const HEAT_PART_LIMIT = 10;
   const HEAT_COOL_RATE = .5;
@@ -10795,6 +11033,125 @@
     return totalThrust
   }
 
+  // ---------- Realistic flight physics: drag area, inertia, torque ----------
+  const REF_DRAG_W = 16; // frontal width (m) the original ATMO_DRAG_K was tuned for
+  const REF_DRAG_MASS = 3500; // mass (kg) the original ATMO_DRAG_K was tuned for
+  const CHUTE_DRAG_W = PARACHUTE_DRAG_MULT * REF_DRAG_W; // equivalent frontal width per deployed parachute
+  const SEA_LEVEL_THRUST_LOSS = .12; // engines lose ~12% thrust at full air density (back-pressure)
+  const POD_TORQUE = 15e4; // N*m reaction-wheel torque per command pod
+  const GIMBAL_RAD = 5 * Math.PI / 180; // engine gimbal range
+  const MAX_ANG_VEL = 1.2; // rad/s cap the flight computer allows while steering
+  const AERO_ROT_DAMP = .002; // angular damping from the air, per (density * m/s)
+  const SEP_DELTA_V = 4; // m/s relative speed a separator kicks the two halves apart with
+
+  function shipControllable(sh) {
+    return sh.parts.some(pp => PARTS[pp.id].type === "pod")
+  }
+
+  function shipPartMass(sh, pp) {
+    const d = PARTS[pp.id];
+    return d.dryMass + (d.type === "tank" ? sh.tankFuel[pp.uid] || 0 : 0)
+  }
+
+  function shipDragArea(f, rvx, rvy, speed) {
+    if (f._dragSprite !== f.sprite) {
+      f._dragSprite = f.sprite;
+      f._dragNoseMult = shipDragMult(f);
+      f._chuteCount = f.parts.filter(pp => PARTS[pp.id].type === "chute").length
+    }
+    const wM = f.sprite.cellsW * CELL_WORLD,
+      hM = f.sprite.cellsH * CELL_WORLD;
+    let cosA = 1;
+    if (speed > 1e-6) cosA = (rvx * Math.sin(f.angle) + rvy * Math.cos(f.angle)) / speed;
+    const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+    let area = wM * Math.abs(cosA) * (cosA > 0 ? f._dragNoseMult : 1) + hM * sinA;
+    if (f.chuteDeployed) area += CHUTE_DRAG_W * Math.max(1, f._chuteCount);
+    return area
+  }
+
+  // Moment of inertia (kg*m^2) about the craft's centre of mass, treating each part as a uniform box.
+  function shipInertia(sh) {
+    let I = 0;
+    sh.parts.forEach(pp => {
+      const c = partLocalCenter(sh, pp);
+      const m = shipPartMass(sh, pp);
+      const w = c.hw * 2,
+        h = c.hh * 2;
+      I += m * (c.x * c.x + c.y * c.y + (w * w + h * h) / 12)
+    });
+    return Math.max(1, I * CELL_WORLD * CELL_WORLD)
+  }
+
+  function partHasFuel(sh, pp) {
+    if (cheats.infiniteFuel) return true;
+    const tankUids = sh.engineConnections[pp.uid] || [];
+    return tankUids.some(tid => (sh.tankFuel[tid] || 0) > 0)
+  }
+
+  // Steering torque available: pod reaction wheels + gimballed firing engines + RCS thrusters.
+  function shipControlTorque(sh, useRcs) {
+    let tq = 0;
+    const rcsParts = [];
+    sh.parts.forEach(pp => {
+      const d = PARTS[pp.id];
+      if (d.type === "pod") tq += POD_TORQUE;
+      else if (d.type === "engine" && sh.engineOn && sh.throttle > 0 && sh.engineEnabled[pp.uid] !== false) {
+        if (d.ionOnly ? (sh.ionCharge || 0) > 0 || cheats.infiniteFuel : partHasFuel(sh, pp)) {
+          const c = partLocalCenter(sh, pp);
+          tq += d.thrust * sh.throttle * Math.sin(GIMBAL_RAD) * Math.abs(c.y) * CELL_WORLD
+        }
+      } else if (d.type === "rcs" && useRcs && partHasFuel(sh, pp)) {
+        const c = partLocalCenter(sh, pp);
+        tq += d.thrust * Math.hypot(c.x, c.y) * CELL_WORLD;
+        rcsParts.push(pp)
+      }
+    });
+    return {
+      torque: tq,
+      rcsParts: rcsParts
+    }
+  }
+
+  function drainRcsFuel(sh, rcsParts, dt) {
+    if (cheats.infiniteFuel || !rcsParts.length) return;
+    rcsParts.forEach(pp => {
+      let need = PARTS[pp.id].fuelRate * dt;
+      for (const tid of sh.engineConnections[pp.uid] || []) {
+        if (need <= 0) break;
+        const have = sh.tankFuel[tid] || 0;
+        const take = Math.min(have, need);
+        sh.tankFuel[tid] = have - take;
+        need -= take
+      }
+    });
+    sh.fuel = Object.values(sh.tankFuel).reduce((a, b) => a + b, 0)
+  }
+
+  // input: -1 rotate left, +1 rotate right, 0 hold (the pod's computer damps any spin).
+  function updateShipRotation(sh, dt, input) {
+    if (sh.status !== "flying") {
+      sh.angVel = 0;
+      return
+    }
+    if (!isFinite(sh.angVel)) sh.angVel = 0;
+    if (dt <= 0) return;
+    if (shipControllable(sh)) {
+      const ctl = shipControlTorque(sh, input !== 0 || Math.abs(sh.angVel) > .02);
+      const alpha = ctl.torque / shipInertia(sh);
+      if (input) {
+        sh.angVel += input * alpha * dt;
+        if (Math.abs(sh.angVel) > MAX_ANG_VEL) sh.angVel = Math.sign(sh.angVel) * MAX_ANG_VEL;
+        drainRcsFuel(sh, ctl.rcsParts, dt)
+      } else if (sh.angVel) {
+        const dec = alpha * dt;
+        sh.angVel = Math.abs(sh.angVel) <= dec ? 0 : sh.angVel - Math.sign(sh.angVel) * dec;
+        drainRcsFuel(sh, ctl.rcsParts, dt)
+      }
+    }
+    if (sh._airDensity > 0) sh.angVel /= 1 + AERO_ROT_DAMP * sh._airDensity * (sh._airSpeed || 0) * dt;
+    sh.angle += sh.angVel * dt
+  }
+
   function fireRCS(f, dt) {
     if (f.status !== "flying") return {
       ax: 0,
@@ -10959,10 +11316,14 @@
             return
           }
         }
+        f._airDensity = density;
         if (density > 0) {
-          let dragK = ATMO_DRAG_K * density * shipDragMult(f);
-          if (f.chuteDeployed) dragK *= PARACHUTE_DRAG_MULT;
           const relSpeed = Math.hypot(rvx, rvy);
+          f._airSpeed = relSpeed;
+          // Drag acceleration = k * v^2, with k scaling with the projected frontal width and inversely with mass
+          // (ballistic coefficient), so heavy rockets punch through the air and light capsules slow down fast.
+          const dragK = ATMO_DRAG_K * density * shipDragArea(f, rvx, rvy, relSpeed) / REF_DRAG_W * REF_DRAG_MASS /
+            Math.max(1, mass);
           if (relSpeed > 0) {
             const newSpeed = relSpeed / (1 + dragK * relSpeed * dt);
             const scale = newSpeed / relSpeed;
@@ -10972,15 +11333,16 @@
         }
       }
       f._inAtmo = inAtmo;
+      if (!inAtmo) f._airDensity = 0;
       applyAeroHeating(f, dt);
       if (f._pendingRemoval) return;
-      const activeThrust = fireEnginesAndDrainFuel(f, dt);
+      const activeThrust = fireEnginesAndDrainFuel(f, dt) * (1 - SEA_LEVEL_THRUST_LOSS * (f._airDensity || 0));
       if (activeThrust > 0) {
         const thrustAccel = activeThrust * f.throttle / mass;
         rax += thrustAccel * Math.sin(f.angle);
         ray += thrustAccel * Math.cos(f.angle)
       }
-      if (isActive) {
+      if (isActive && shipControllable(f)) {
         const rcsA = fireRCS(f, dt);
         rax += rcsA.ax;
         ray += rcsA.ay
@@ -11066,6 +11428,7 @@
     } else {
       f._domBody = null;
       f._inAtmo = false;
+      f._airDensity = 0;
       let ax = 0,
         ay = 0;
       const activeThrustIP = fireEnginesAndDrainFuel(f, dt);
@@ -11074,7 +11437,7 @@
         ax += thrustAccel * Math.sin(f.angle);
         ay += thrustAccel * Math.cos(f.angle)
       }
-      if (isActive) {
+      if (isActive && shipControllable(f)) {
         const rcsA = fireRCS(f, dt);
         ax += rcsA.ax;
         ay += rcsA.ay
@@ -12680,11 +13043,12 @@
         const halfW = .35 * detailScale;
         sh.parts.forEach(pp => {
           const d = PARTS[pp.id];
-          if (d.type !== "engine" || d.ionOnly || !sh.engineEnabled[pp.uid]) return;
+          if (d.type !== "engine" || d.ionOnly || !sh.engineEnabled[pp.uid] || sh.throttle <= 0 || !partHasFuel(sh,
+              pp)) return;
           const eff = effDims(pp.id, partRot(pp));
           const ex = (pp.col - sh.sprite.minC + eff.w / 2 - sh.sprite.comXc) * detailScale;
           const ey = (pp.row - sh.sprite.minR + eff.h - sh.sprite.comYc) * detailScale;
-          const flameLen = (1.1 + Math.random() * .6) * detailScale;
+          const flameLen = (.5 + .8 * sh.throttle + Math.random() * .6) * detailScale * (eff.w / 2);
           fctx.beginPath();
           fctx.moveTo(ex - halfW, ey);
           fctx.lineTo(ex + halfW, ey);
@@ -14024,11 +14388,18 @@
       devFpsSmoothed = devFpsSmoothed ? devFpsSmoothed * .9 + (rawDt > 0 ? .1 / rawDt : 0) : rawDt > 0 ? 1 / rawDt : 0
     }
     const sh = activeShip();
-    if (sh && sh.status === "flying" && warp <= MAX_CONTROL_WARP) {
-      const rotSpeed = 1.6 * (warp === 0 ? 1 : warp);
-      if (keys["arrowleft"] || keys["q"]) sh.angle -= rotSpeed * realDt;
-      if (keys["arrowright"] || keys["e"]) sh.angle += rotSpeed * realDt
-    }
+    ships.forEach(s => {
+      if (s.status !== "flying" || warp > MAX_CONTROL_WARP) {
+        s.angVel = 0;
+        return
+      }
+      let input = 0;
+      if (s === sh) {
+        if (keys["arrowleft"] || keys["q"]) input -= 1;
+        if (keys["arrowright"] || keys["e"]) input += 1
+      }
+      updateShipRotation(s, realDt * warp, input)
+    });
     if (sh) {
       if (sh._prevDomBody === undefined) sh._prevDomBody = sh._domBody;
       if (sh.status === "flying" && sh._domBody !== sh._prevDomBody) {
