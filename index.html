@@ -3723,8 +3723,8 @@
     pod: {
       id: "pod",
       name: "Command Pod",
-      w: 2,
-      h: 2,
+      w: 4,
+      h: 4,
       dryMass: 800,
       fuel: 0,
       thrust: 0,
@@ -3794,7 +3794,7 @@
       id: "engA",
       name: "Advanced Engine",
       w: 4,
-      h: 3,
+      h: 6,
       dryMass: 650,
       fuel: 0,
       thrust: 19e5,
@@ -3822,7 +3822,7 @@
       id: "engQA",
       name: "Quickburn Advanced Engine",
       w: 4,
-      h: 3,
+      h: 6,
       dryMass: 700,
       fuel: 0,
       thrust: 192e5,
@@ -3893,7 +3893,7 @@
       id: "coneSide",
       name: "Side Nose Cone",
       w: 4,
-      h: 4,
+      h: 5,
       dryMass: 220,
       fuel: 0,
       thrust: 0,
@@ -3924,7 +3924,7 @@
       id: "chute",
       name: "Parachute",
       w: 2,
-      h: 2,
+      h: 1,
       dryMass: 120,
       fuel: 0,
       thrust: 0,
@@ -3966,7 +3966,7 @@
       id: "rcs",
       name: "RCS Thruster",
       w: 1,
-      h: 2,
+      h: 1,
       dryMass: 80,
       fuel: 0,
       thrust: 12e4,
@@ -3993,8 +3993,8 @@
     legs: {
       id: "legs",
       name: "Landing Legs",
-      w: 2,
-      h: 2,
+      w: 1,
+      h: 3,
       dryMass: 90,
       fuel: 0,
       thrust: 0,
@@ -4068,7 +4068,7 @@
       id: "coneM",
       name: "Nose Cone - Medium",
       w: 4,
-      h: 3,
+      h: 4,
       dryMass: 180,
       fuel: 0,
       thrust: 0,
@@ -4083,7 +4083,7 @@
       id: "coneL",
       name: "Nose Cone - Large",
       w: 4,
-      h: 4,
+      h: 5,
       dryMass: 260,
       fuel: 0,
       thrust: 0,
@@ -4427,9 +4427,9 @@
     engB: { bell: "#6d7178", chamber: .4, plate: .74, struts: true },
     engM: { bell: "#33363b", chamber: .34, plate: .86, ribbed: true, struts: true },
     engH: { bell: "#a9aeb5", chamber: .3, plate: 1, pumps: true },
-    engA: { bell: "#45494f", chamber: .32, plate: .94, pumps: true, squat: true },
+    engA: { bell: "#2f3237", chamber: .3, plate: .96, pumps: true, ribbed: true },
     engQB: { bell: "#26282c", chamber: .38, plate: .8, ribbed: true },
-    engQA: { bell: "#26282c", chamber: .3, plate: .96, ribbed: true, pumps: true, squat: true },
+    engQA: { bell: "#5a5e65", chamber: .3, plate: .96, pumps: true },
     engT: { bell: "#2c2e33", chamber: .26, plate: 1, ribbed: true, pumps: true },
     ionEngine: { bell: "#2e4656", chamber: .44, plate: .8, ion: true }
   };
@@ -4702,7 +4702,7 @@
     }
     if (t === "heatshield") {
       ctx.save();
-      const hh = Math.max(2, h * .55);
+      const hh = h;
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.lineTo(x + w, y);
@@ -4722,16 +4722,29 @@
       return true
     }
     if (t === "chute") {
+      // packed parachute canister: metal base ring, fabric bag with straps, lid
       ctx.save();
-      buildPartShapePath(ctx, d, x, y, w, h);
-      ctx.fillStyle = cylGrad(ctx, x, w, "#e9ecf0");
+      ctx.beginPath();
+      ctx.moveTo(x, y + h);
+      ctx.lineTo(x + w, y + h);
+      ctx.lineTo(x + w * .86, y + h * .18);
+      ctx.lineTo(x + w * .14, y + h * .18);
+      ctx.closePath();
+      ctx.fillStyle = cylGrad(ctx, x, w, "#e07a3a");
       ctx.fill();
       ctx.save();
       ctx.clip();
-      ctx.fillStyle = cylGrad(ctx, x, w, "#d9532b");
-      ctx.fillRect(x, y, w, h * .38);
-      bandRect(ctx, x, y + h * .82, w, h * .18, "#7d838c");
+      ctx.fillStyle = "rgba(255,255,255,0.55)";
+      for (let i = 1; i < 6; i += 2) ctx.fillRect(x + w * i / 6 - w * .04, y, w * .08, h);
+      ctx.fillStyle = "rgba(0,0,0,0.18)";
+      ctx.fillRect(x, y + h * .48, w, h * .06);
+      bandRect(ctx, x, y + h * .78, w, h * .22, "#8a9098");
       ctx.restore();
+      partOutline(ctx, w);
+      ctx.beginPath();
+      ctx.rect(x + w * .2, y, w * .6, h * .18);
+      ctx.fillStyle = cylGrad(ctx, x + w * .2, w * .6, "#a7adb5");
+      ctx.fill();
       partOutline(ctx, w);
       ctx.restore();
       return true
@@ -4773,30 +4786,34 @@
       return true
     }
     if (t === "legs") {
+      // folded landing leg: mount block, main strut, piston, foot pad
       ctx.save();
-      const sw = Math.max(1.5, w * .14);
-      ctx.fillStyle = cylGrad(ctx, x + w * .3, sw, "#8e949c");
-      ctx.fillRect(x + w * .3, y, sw, h * .62);
-      ctx.fillStyle = cylGrad(ctx, x + w * .56, sw, "#8e949c");
-      ctx.fillRect(x + w * .56, y, sw, h * .62);
-      ctx.fillStyle = "#6a7078";
-      ctx.fillRect(x + w * .3, y + h * .15, w * .26 + sw, h * .05);
-      ctx.fillRect(x + w * .3, y + h * .42, w * .26 + sw, h * .05);
-      // telescoping lower leg and foot
-      ctx.fillStyle = cylGrad(ctx, x + w * .4, w * .2, "#b8bdc4");
-      ctx.fillRect(x + w * .4, y + h * .55, w * .2, h * .33);
       ctx.beginPath();
-      ctx.moveTo(x + w * .3, y + h * .88);
-      ctx.lineTo(x + w * .7, y + h * .88);
-      ctx.lineTo(x + w * .82, y + h);
-      ctx.lineTo(x + w * .18, y + h);
-      ctx.closePath();
-      ctx.fillStyle = "#4b5057";
+      ctx.rect(x + w * .15, y, w * .7, h * .1);
+      ctx.fillStyle = cylGrad(ctx, x + w * .15, w * .7, "#6f757d");
       ctx.fill();
+      partOutline(ctx, w);
       ctx.beginPath();
-      ctx.rect(x + w * .3, y, sw, h * .62);
-      ctx.rect(x + w * .56, y, sw, h * .62);
-      ctx.rect(x + w * .4, y + h * .55, w * .2, h * .33);
+      ctx.rect(x + w * .3, y + h * .1, w * .4, h * .62);
+      ctx.fillStyle = cylGrad(ctx, x + w * .3, w * .4, "#9aa0a8");
+      ctx.fill();
+      partOutline(ctx, w);
+      ctx.fillStyle = "#5e646c";
+      ctx.fillRect(x + w * .3, y + h * .3, w * .4, Math.max(.8, h * .025));
+      ctx.fillRect(x + w * .3, y + h * .52, w * .4, Math.max(.8, h * .025));
+      ctx.beginPath();
+      ctx.rect(x + w * .4, y + h * .72, w * .2, h * .2);
+      ctx.fillStyle = cylGrad(ctx, x + w * .4, w * .2, "#c9ced4");
+      ctx.fill();
+      partOutline(ctx, w);
+      ctx.beginPath();
+      ctx.moveTo(x + w * .25, y + h * .92);
+      ctx.lineTo(x + w * .75, y + h * .92);
+      ctx.lineTo(x + w * .95, y + h);
+      ctx.lineTo(x + w * .05, y + h);
+      ctx.closePath();
+      ctx.fillStyle = "#454a51";
+      ctx.fill();
       partOutline(ctx, w);
       ctx.restore();
       return true
@@ -6303,9 +6320,8 @@
         y = oy + pp.row * cellPx;
       const ew = eff.w * cellPx,
         eh = eff.h * cellPx;
-      const pad = cellPx * .045;
-      const nw = d.w * cellPx - pad * 2,
-        nh = d.h * cellPx - pad * 2;
+      const nw = d.w * cellPx,
+        nh = d.h * cellPx;
       drawPartShapeRotated(gctx, d, x + ew / 2, y + eh / 2, nw, nh, rot)
     });
     const buildIonWires = computeShipIonWires(placedParts);
@@ -6353,9 +6369,8 @@
       gctx.strokeStyle = ok ? "#FF4500" : "#D32F2F";
       gctx.lineWidth = 1.5;
       gctx.strokeRect(x + .75, y + .75, ew - 1.5, eh - 1.5);
-      const pad = cellPx * .045;
-      const nw = d.w * cellPx - pad * 2,
-        nh = d.h * cellPx - pad * 2;
+      const nw = d.w * cellPx,
+        nh = d.h * cellPx;
       drawDirArrow(gctx, x + ew / 2, y + eh / 2, nw, nh, selectedRot);
       if (symmetryEnabled) {
         const mc = COLS - c - eff.w,
@@ -7023,9 +7038,8 @@
       const eff = effDims(pp.id, rot);
       const cx = (pp.col - minC + eff.w / 2) * SPRITE_RASTER_CELL,
         cy = (pp.row - minR + eff.h / 2) * SPRITE_RASTER_CELL;
-      const pad = SPRITE_RASTER_CELL * .06;
-      const nw = d.w * SPRITE_RASTER_CELL - pad * 2,
-        nh = d.h * SPRITE_RASTER_CELL - pad * 2;
+      const nw = d.w * SPRITE_RASTER_CELL,
+        nh = d.h * SPRITE_RASTER_CELL;
       drawPartShapeRotated(ctx, d, cx, cy, nw, nh, rot);
       const m = d.dryMass + d.fuel;
       comXc += (pp.col - minC + eff.w / 2) * m;
@@ -12729,20 +12743,49 @@
         })
       }
       if (sh.chuteDeployed) {
-        fctx.strokeStyle = "rgba(230,230,230,0.85)";
-        fctx.lineWidth = Math.max(1, detailScale * .06);
-        const topY = -sh.sprite.comYc * detailScale - detailScale * 1.4;
+        // deployed canopy: orange/white gores, skirt, suspension lines to the top of the ship
+        const ds = detailScale;
+        const attachY = -sh.sprite.comYc * ds;
+        const cw = ds * 7,
+          ch = ds * 2.6,
+          gap = ds * 6;
+        const rimY = attachY - gap,
+          topY = rimY - ch;
+        const gores = 8;
+        fctx.save();
+        fctx.lineWidth = Math.max(.6, ds * .04);
+        fctx.strokeStyle = "rgba(235,235,235,0.8)";
         fctx.beginPath();
-        fctx.arc(0, topY, detailScale * 1.6, Math.PI * .15, Math.PI * .85);
+        for (let i = 0; i <= gores; i++) {
+          fctx.moveTo(-cw / 2 + cw * i / gores, rimY);
+          fctx.lineTo(0, attachY)
+        }
         fctx.stroke();
-        fctx.beginPath();
-        fctx.moveTo(-detailScale * 1.5, topY - detailScale * .2);
-        fctx.lineTo(-detailScale * .3, -sh.sprite.comYc * detailScale);
-        fctx.stroke();
-        fctx.beginPath();
-        fctx.moveTo(detailScale * 1.5, topY - detailScale * .2);
-        fctx.lineTo(detailScale * .3, -sh.sprite.comYc * detailScale);
-        fctx.stroke()
+        for (let i = 0; i < gores; i++) {
+          const x0 = -cw / 2 + cw * i / gores,
+            x1 = x0 + cw / gores;
+          const lift = u => Math.sqrt(Math.max(0, 1 - u * u));
+          const u0 = x0 / (cw / 2),
+            u1 = x1 / (cw / 2);
+          fctx.beginPath();
+          fctx.moveTo(x0, rimY);
+          fctx.lineTo(x0, rimY - ch * lift(u0));
+          fctx.quadraticCurveTo((x0 + x1) / 2, rimY - ch * lift((u0 + u1) / 2) - ch * .08, x1, rimY - ch * lift(u1));
+          fctx.lineTo(x1, rimY);
+          fctx.quadraticCurveTo((x0 + x1) / 2, rimY - ch * .12, x0, rimY);
+          fctx.closePath();
+          const g = fctx.createLinearGradient(0, topY, 0, rimY);
+          const base = i % 2 ? [236, 238, 240] : [232, 106, 44];
+          g.addColorStop(0, `rgb(${base.map(c => Math.min(255, c + 20)).join(",")})`);
+          g.addColorStop(1, `rgb(${base.map(c => Math.round(c * .72)).join(",")})`);
+          fctx.fillStyle = g;
+          fctx.fill();
+          fctx.strokeStyle = "rgba(60,40,30,0.45)";
+          fctx.stroke()
+        }
+        fctx.fillStyle = "rgba(20,20,20,0.35)";
+        fctx.fillRect(-ds * .3, topY - ds * .05, ds * .6, ds * .25);
+        fctx.restore()
       }
       fctx.restore()
     } else if (mpp < 400) {
