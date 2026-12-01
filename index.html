@@ -716,7 +716,7 @@
         <div class="ed-tools">
           <button class="ed-btn toggle" id="symmetryBtn" title="Symmetry: mirror placement across the centre line"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2v20" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/><path d="M9 6 3 12l6 6zM15 6l6 6-6 6z" fill="currentColor"/></svg></button>
           <button class="ed-btn toggle" id="dragModeBtn" title="Drag mode: drag across the grid to place parts (long-press or right-drag to delete)"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 20c4-1 6-5 8-8s5-6 8-8" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="4" cy="20" r="2.2" fill="currentColor"/></svg></button>
-          <button class="ed-btn" id="rotateBtn" title="Rotate selected part 90&deg; (R)"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M19 12a7 7 0 1 1-2.05-4.95" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M20 3v6h-6z" fill="currentColor"/></svg></button>
+          <button class="ed-btn" id="rotateBtn" title="Rotate 90&deg; (E / Q)"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M19 12a7 7 0 1 1-2.05-4.95" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M20 3v6h-6z" fill="currentColor"/></svg></button>
         </div>
       </aside>
 
@@ -775,7 +775,8 @@
         <div class="ed-section ed-hint" id="buildHint">
           <h3>Controls</h3>
           Tap a part on the left, then tap the grid to place it. Long-press a placed part to remove it. Drag with one finger to pan, pinch to zoom.<br><br>
-          Mouse: click to place, right-click to remove, drag to pan, scroll to zoom, R to rotate (hover a placed part to rotate it), Ctrl+Z to undo.
+          Mouse: pick a part on the left, then click to place it (it snaps to the blue attach points). Click a placed part to select it and drag to move it. Hold Shift or right-click and drag to box-select, then drag any selected part to move the group. Right-click a part to remove it. Drag empty space or middle-drag to pan, scroll to zoom.<br><br>
+          Keys: E / Q rotate 90&deg; (selection, or the part in hand), Delete removes the selection, Ctrl+D duplicates, Ctrl+C / Ctrl+V copy and paste, Ctrl+A selects all, arrow keys nudge (Shift = 4 cells), Ctrl+Z undo, Ctrl+Y or Ctrl+Shift+Z redo, Esc drops the selection and the part in hand.
         </div>
       </div>
     </div>
@@ -5534,6 +5535,8 @@
   let mode = "build";
   let selectedPartId = "pod";
   let selectedRot = 0;
+  let armed = true; // palette part follows the cursor and is placed on click
+  let selUids = new Set(); // uids of selected placed parts
   let placedParts = [];
   let partUidCounter = 0;
   let hoverCell = null;
@@ -5707,12 +5710,19 @@
   function updateSelPartInfo() {
     const box = el("selPartInfo");
     if (!box) return;
-    const p = PARTS[selectedPartId];
+    const sel = placedParts.filter(pp => selUids.has(pp.uid));
+    if (sel.length > 1) {
+      box.innerHTML =
+        `<div class="pill"><span class="nm">${sel.length} parts selected</span><span class="meta">Del removes · Ctrl+D copies</span></div>`;
+      return
+    }
+    const p = sel.length ? PARTS[sel[0].id] : armed ? PARTS[selectedPartId] : null;
     if (!p) {
       box.innerHTML = "";
       return
     }
-    const rot = selectedRot ? ` · ↻${selectedRot}°` : "";
+    const rr = sel.length ? partRot(sel[0]) : selectedRot;
+    const rot = rr ? ` · ↻${rr}°` : "";
     box.innerHTML = `<div class="pill"><span class="nm">${p.name}</span><span class="meta">${partShortMeta(p)}${rot}</span><button title="Part info">i</button></div>`;
     box.querySelector("button").onclick = () => openModal(p.name, `<div class="pstats">${partInfoHtml(p)}</div>`)
   }
@@ -5742,12 +5752,16 @@
       wrap.appendChild(head);
       inCat.forEach(p => {
         const b = document.createElement("button");
-        b.className = "ed-thumb" + (p.id === selectedPartId ? " selected" : "");
+        b.className = "ed-thumb" + (p.id === selectedPartId && armed ? " selected" : "");
         b.title = p.name;
+        b.dataset.pid = p.id;
         b.appendChild(renderPartThumb(p, thumbW));
         b.onclick = () => {
           selectedPartId = p.id;
-          buildPalette()
+          armed = true;
+          selUids = new Set();
+          buildPalette();
+          drawGrid()
         };
         wrap.appendChild(b)
       })
@@ -5936,21 +5950,22 @@
     }
   }
 
-  function canPlace(partDefId, col, row, rot) {
+  function canPlace(partDefId, col, row, rot, parts) {
     rot = rot || 0;
+    parts = parts || placedParts;
     const d = PARTS[partDefId];
     const eff = effDims(partDefId, rot);
     if (col < 0 || row < 0 || col + eff.w > COLS || row + eff.h > ROWS) return false;
     if (d.type === "dock") {
       const openDir = rot,
         mountDir = (rot + 180) % 360;
-      const mounted = dirHullAdjacent(placedParts, col, row, eff.w, eff.h, mountDir);
-      const openBlocked = dirHullAdjacent(placedParts, col, row, eff.w, eff.h, openDir);
+      const mounted = dirHullAdjacent(parts, col, row, eff.w, eff.h, mountDir);
+      const openBlocked = dirHullAdjacent(parts, col, row, eff.w, eff.h, openDir);
       if (!mounted || openBlocked) return false
     }
     if (cheats.buildNoclip) return true;
     const fp = partFootprint(partDefId, col, row, rot);
-    for (const pp of placedParts) {
+    for (const pp of parts) {
       const ppd = PARTS[pp.id],
         ppfp = placedFootprint(pp);
       if (d.type === "fairing" && !d.fairingTip && ppd.type === "tank" && fp.col === ppfp.col && fp.w === ppfp.w)
@@ -6018,7 +6033,396 @@
     }
     return false
   }
+  // ---------- Editor: selection, drag-move, box select, attach-point snapping ----------
+  // Palette part is "armed" (follows the cursor, click places it) until you click a placed part or press Esc.
+  let moveState = null;
+  let boxState = null;
+  let hoverF = null;
+  let edClipboard = null;
+  const SNAP_RADIUS = 2.5;
+
+  const selectedParts = () => placedParts.filter(pp => selUids.has(pp.uid));
+
+  function setSelection(uids) {
+    selUids = new Set(uids);
+    updateSelPartInfo()
+  }
+
+  function setArmed(on) {
+    if (armed === on) return;
+    armed = on;
+    document.querySelectorAll("#palette .ed-thumb").forEach(b => b.classList.toggle("selected", on && b.dataset.pid ===
+      selectedPartId));
+    updateSelPartInfo()
+  }
+
+  function cellFFromEvent(e) {
+    const rect = gridCanvas.getBoundingClientRect();
+    const {
+      cellPx: cellPx,
+      ox: ox,
+      oy: oy
+    } = gridOrigin(rect.width, rect.height);
+    return {
+      x: (e.clientX - rect.left - ox) / cellPx,
+      y: (e.clientY - rect.top - oy) / cellPx
+    }
+  }
+
+  function partAtCell(col, row, parts) {
+    parts = parts || placedParts;
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const fp = placedFootprint(parts[i]);
+      if (col >= fp.col && col < fp.col + fp.w && row >= fp.row && row < fp.row + fp.h) return parts[i]
+    }
+    return null
+  }
+
+  // Attach nodes in the part's unrotated frame: [x fraction, y fraction, facing (0 up, 90 right, 180 down, 270 left)].
+  function partBaseNodes(d) {
+    const T = [.5, 0, 0],
+      B = [.5, 1, 180],
+      L = [0, .5, 270],
+      R = [1, .5, 90];
+    switch (d.type) {
+      case "pod":
+        return [T, B];
+      case "tank":
+        return [T, B, L, R];
+      case "fuelcompressor":
+        return [T, B];
+      case "engine":
+        return [T];
+      case "separator":
+        return d.sideCut ? [L, R] : [T, B];
+      case "cone":
+        return d.id === "coneSide" ? [B, L, R] : [B];
+      case "chute":
+        return [B];
+      case "dock":
+        return [B];
+      case "heatshield":
+        return [T];
+      case "fairing":
+        return d.fairingTip ? [B] : [T, B];
+      default:
+        return []
+    }
+  }
+
+  function partNodesAt(id, col, row, rot) {
+    const d = PARTS[id];
+    rot = ((rot || 0) % 360 + 360) % 360;
+    const eff = effDims(id, rot);
+    return partBaseNodes(d).map(([fx, fy, dir]) => {
+      let x = fx,
+        y = fy;
+      if (rot === 90) {
+        x = 1 - fy;
+        y = fx
+      } else if (rot === 180) {
+        x = 1 - fx;
+        y = 1 - fy
+      } else if (rot === 270) {
+        x = fy;
+        y = 1 - fx
+      }
+      return {
+        x: col + x * eff.w,
+        y: row + y * eff.h,
+        dir: (dir + rot) % 360
+      }
+    })
+  }
+  const DIR_V = {
+    0: [0, -1],
+    90: [1, 0],
+    180: [0, 1],
+    270: [-1, 0]
+  };
+
+  // Nodes on the given parts that nothing is attached to yet.
+  function freeNodes(parts) {
+    const out = [];
+    parts.forEach(pp => {
+      partNodesAt(pp.id, pp.col, pp.row, partRot(pp)).forEach(n => {
+        const v = DIR_V[n.dir];
+        const px = n.x + v[0] * .5,
+          py = n.y + v[1] * .5;
+        const taken = parts.some(o => {
+          if (o === pp) return false;
+          const fp = placedFootprint(o);
+          return px >= fp.col && px < fp.col + fp.w && py >= fp.row && py < fp.row + fp.h
+        });
+        if (!taken) out.push(n)
+      })
+    });
+    return out
+  }
+
+  // hand: [{id,col,row,rot}] at its base position; returns the integer offset after snapping to the nearest attach node.
+  function snapHand(hand, dc, dr, targets) {
+    const tNodes = freeNodes(targets);
+    let best = null;
+    hand.forEach(h => partNodesAt(h.id, h.col + dc, h.row + dr, h.rot).forEach(n => {
+      const want = (n.dir + 180) % 360;
+      tNodes.forEach(t => {
+        if (t.dir !== want) return;
+        const dist = Math.hypot(t.x - n.x, t.y - n.y);
+        if (dist <= SNAP_RADIUS && (!best || dist < best.dist)) best = {
+          dist: dist,
+          ddc: t.x - n.x,
+          ddr: t.y - n.y,
+          target: t
+        }
+      })
+    }));
+    if (!best) return {
+      dc: dc,
+      dr: dr,
+      target: null,
+      nodes: tNodes
+    };
+    return {
+      dc: Math.round(dc + best.ddc),
+      dr: Math.round(dr + best.ddr),
+      target: best.target,
+      nodes: tNodes
+    }
+  }
+
+  function clampGroupDelta(hand, dc, dr) {
+    let c0 = Infinity,
+      r0 = Infinity,
+      c1 = -Infinity,
+      r1 = -Infinity;
+    hand.forEach(h => {
+      const fp = partFootprint(h.id, h.col, h.row, h.rot);
+      c0 = Math.min(c0, fp.col);
+      r0 = Math.min(r0, fp.row);
+      c1 = Math.max(c1, fp.col + fp.w);
+      r1 = Math.max(r1, fp.row + fp.h)
+    });
+    return {
+      dc: Math.max(-c0, Math.min(COLS - c1, dc)),
+      dr: Math.max(-r0, Math.min(ROWS - r1, dr))
+    }
+  }
+
+  // Where the armed palette part would go: centred on the cursor, snapped to nearby attach nodes.
+  function ghostPos() {
+    if (!hoverF) return null;
+    const eff = effDims(selectedPartId, selectedRot);
+    const hand = [{
+      id: selectedPartId,
+      col: Math.round(hoverF.x - eff.w / 2),
+      row: Math.round(hoverF.y - eff.h / 2),
+      rot: selectedRot
+    }];
+    const s = snapHand(hand, 0, 0, placedParts);
+    const cl = clampGroupDelta(hand, s.dc, s.dr);
+    return {
+      col: hand[0].col + cl.dc,
+      row: hand[0].row + cl.dr,
+      snap: s.target,
+      nodes: s.nodes
+    }
+  }
+
+  function groupValid(moving) {
+    if (cheats.buildNoclip) return moving.every(pp => {
+      const fp = placedFootprint(pp);
+      return fp.col >= 0 && fp.row >= 0 && fp.col + fp.w <= COLS && fp.row + fp.h <= ROWS
+    });
+    return moving.every(pp => canPlace(pp.id, pp.col, pp.row, partRot(pp), placedParts.filter(o => o !== pp)))
+  }
+
+  function applyMove(f) {
+    const ms = moveState;
+    const hand = ms.parts.map((pp, i) => ({
+      id: pp.id,
+      col: ms.orig[i].col,
+      row: ms.orig[i].row,
+      rot: ms.orig[i].rot
+    }));
+    const others = placedParts.filter(o => !ms.parts.includes(o));
+    const s = snapHand(hand, Math.round(f.x - ms.f0.x), Math.round(f.y - ms.f0.y), others);
+    const cl = clampGroupDelta(hand, s.dc, s.dr);
+    ms.parts.forEach((pp, i) => {
+      pp.col = hand[i].col + cl.dc;
+      pp.row = hand[i].row + cl.dr;
+      pp.rot = hand[i].rot
+    });
+    ms.snap = s.target;
+    ms.nodes = s.nodes;
+    ms.handDirs = new Set();
+    ms.parts.forEach(pp => partNodesAt(pp.id, pp.col, pp.row, partRot(pp)).forEach(n => ms.handDirs.add((n.dir + 180) %
+      360)));
+    ms.valid = groupValid(ms.parts)
+  }
+
+  // Rotate records [{id,col,row,rot}] 90° about their shared centre. sign: 1 = clockwise (E), -1 = counter-clockwise (Q).
+  function rotateRecords(recs, sign) {
+    let c0 = Infinity,
+      r0 = Infinity,
+      c1 = -Infinity,
+      r1 = -Infinity;
+    recs.forEach(h => {
+      const fp = partFootprint(h.id, h.col, h.row, h.rot);
+      c0 = Math.min(c0, fp.col);
+      r0 = Math.min(r0, fp.row);
+      c1 = Math.max(c1, fp.col + fp.w);
+      r1 = Math.max(r1, fp.row + fp.h)
+    });
+    const gx = (c0 + c1) / 2,
+      gy = (r0 + r1) / 2;
+    recs.forEach(h => {
+      const fp = partFootprint(h.id, h.col, h.row, h.rot);
+      const dx = fp.col + fp.w / 2 - gx,
+        dy = fp.row + fp.h / 2 - gy;
+      const nx = sign > 0 ? -dy : dy,
+        ny = sign > 0 ? dx : -dx;
+      h.rot = (((h.rot || 0) + sign * 90) % 360 + 360) % 360;
+      const eff = effDims(h.id, h.rot);
+      h.col = Math.round(gx + nx - eff.w / 2);
+      h.row = Math.round(gy + ny - eff.h / 2)
+    })
+  }
+
+  function rotateAction(sign) {
+    if (moveState && moveState.moved) {
+      rotateRecords(moveState.orig.map((o, i) => Object.assign(o, {
+        id: moveState.parts[i].id
+      })), sign);
+      if (hoverF) applyMove(hoverF);
+      drawGrid();
+      return
+    }
+    const sel = selectedParts();
+    if (sel.length) {
+      const saved = sel.map(pp => ({
+        col: pp.col,
+        row: pp.row,
+        rot: partRot(pp)
+      }));
+      const recs = sel.map(pp => ({
+        id: pp.id,
+        col: pp.col,
+        row: pp.row,
+        rot: partRot(pp)
+      }));
+      rotateRecords(recs, sign);
+      const cl = clampGroupDelta(recs, 0, 0);
+      sel.forEach((pp, i) => {
+        pp.col = recs[i].col + cl.dc;
+        pp.row = recs[i].row + cl.dr;
+        pp.rot = recs[i].rot
+      });
+      if (groupValid(sel)) updateStats();
+      else {
+        sel.forEach((pp, i) => Object.assign(pp, saved[i]));
+        showToast("Can't rotate there.")
+      }
+      drawGrid();
+      return
+    }
+    selectedRot = ((selectedRot + sign * 90) % 360 + 360) % 360;
+    setArmed(true);
+    updateSelPartInfo();
+    drawGrid()
+  }
+
+  function deleteSelection() {
+    const sel = selectedParts();
+    if (!sel.length) return false;
+    placedParts = placedParts.filter(pp => !selUids.has(pp.uid));
+    setSelection([]);
+    updateStats();
+    drawGrid();
+    return true
+  }
+
+  // Insert copies of records, trying the requested spot first and then nearby free spots.
+  function insertCopies(recs, prefer) {
+    const tries = prefer.slice();
+    for (let k = 1; k <= 12; k++) tries.push([k, 0], [-k, 0], [0, -k], [0, k]);
+    for (const [dc, dr] of tries) {
+      const cl = clampGroupDelta(recs, dc, dr);
+      if (cl.dc !== dc || cl.dr !== dr) continue;
+      const made = recs.map(h => ({
+        id: h.id,
+        col: h.col + dc,
+        row: h.row + dr,
+        rot: h.rot,
+        uid: partUidCounter++
+      }));
+      const all = placedParts.concat(made);
+      const ok = cheats.buildNoclip || made.every(pp => canPlace(pp.id, pp.col, pp.row, pp.rot, all.filter(o => o !==
+        pp)));
+      if (!ok) continue;
+      placedParts = all;
+      setSelection(made.map(pp => pp.uid));
+      setArmed(false);
+      updateStats();
+      drawGrid();
+      return true
+    }
+    showToast("No room for a copy.");
+    return false
+  }
+
+  function copySelection() {
+    const sel = selectedParts();
+    if (!sel.length) return null;
+    return sel.map(pp => ({
+      id: pp.id,
+      col: pp.col,
+      row: pp.row,
+      rot: partRot(pp)
+    }))
+  }
+
+  function pasteRecords(recs) {
+    if (!recs || !recs.length) return;
+    const prefer = [];
+    if (hoverF) {
+      let c0 = Infinity,
+        r0 = Infinity,
+        c1 = -Infinity,
+        r1 = -Infinity;
+      recs.forEach(h => {
+        const fp = partFootprint(h.id, h.col, h.row, h.rot);
+        c0 = Math.min(c0, fp.col);
+        r0 = Math.min(r0, fp.row);
+        c1 = Math.max(c1, fp.col + fp.w);
+        r1 = Math.max(r1, fp.row + fp.h)
+      });
+      prefer.push([Math.round(hoverF.x - (c0 + c1) / 2), Math.round(hoverF.y - (r0 + r1) / 2)])
+    }
+    let w = 0;
+    recs.forEach(h => {
+      const fp = partFootprint(h.id, h.col, h.row, h.rot);
+      w = Math.max(w, fp.col + fp.w)
+    });
+    const minC = Math.min(...recs.map(h => h.col));
+    prefer.push([w - minC + 1, 0], [-(w - minC + 1), 0]);
+    insertCopies(recs, prefer)
+  }
+
+  function updateEdCursor(e) {
+    let c = "default";
+    if (moveState && moveState.moved) c = "grabbing";
+    else if (boxState) c = "crosshair";
+    else if (panState && panState.moved) c = "grabbing";
+    else if (e && !armed) {
+      const f = cellFFromEvent(e);
+      if (partAtCell(Math.floor(f.x), Math.floor(f.y))) c = "grab"
+    }
+    gridCanvas.style.cursor = c
+  }
+
   gridCanvas.addEventListener("mousedown", e => {
+    if (mode !== "build") return;
     if (dragPlaceMode && (e.button === 0 || e.button === 2)) {
       e.preventDefault();
       const {
@@ -6039,27 +6443,85 @@
       drawGrid();
       return
     }
-    if (e.button === 0 || e.button === 1) {
-      if (e.button === 1) e.preventDefault();
+    const f = cellFFromEvent(e);
+    hoverF = f;
+    if (e.button === 2 || e.button === 0 && e.shiftKey) {
+      e.preventDefault();
+      boxState = {
+        x0: f.x,
+        y0: f.y,
+        x1: f.x,
+        y1: f.y,
+        sx: e.clientX,
+        sy: e.clientY,
+        moved: false,
+        button: e.button,
+        add: e.ctrlKey || e.metaKey
+      };
+      return
+    }
+    if (e.button === 1) {
+      e.preventDefault();
       panState = {
         startX: e.clientX,
         startY: e.clientY,
         camX: gridCam.x,
         camY: gridCam.y,
         moved: false,
-        button: e.button
+        button: 1
+      };
+      return
+    }
+    if (e.button !== 0) return;
+    if (armed) {
+      const g = ghostPos();
+      if (g && canPlace(selectedPartId, g.col, g.row, selectedRot)) {
+        attemptPlace(g.col, g.row);
+        drawGrid();
+        return
       }
+    }
+    const hit = partAtCell(Math.floor(f.x), Math.floor(f.y));
+    if (hit) {
+      setArmed(false);
+      if (e.ctrlKey || e.metaKey) {
+        const s = new Set(selUids);
+        s.has(hit.uid) ? s.delete(hit.uid) : s.add(hit.uid);
+        setSelection(s);
+        drawGrid();
+        return
+      }
+      if (!selUids.has(hit.uid)) setSelection([hit.uid]);
+      moveState = {
+        sx: e.clientX,
+        sy: e.clientY,
+        f0: f,
+        moved: false
+      };
+      drawGrid();
+      return
+    }
+    panState = {
+      startX: e.clientX,
+      startY: e.clientY,
+      camX: gridCam.x,
+      camY: gridCam.y,
+      moved: false,
+      button: 0
     }
   });
   gridCanvas.addEventListener("mousemove", e => {
     if (!panState) {
       hoverCell = cellFromEvent(e);
-      drawGrid()
+      hoverF = cellFFromEvent(e);
+      if (!moveState && !boxState) drawGrid()
     }
+    updateEdCursor(e)
   });
   gridCanvas.addEventListener("mouseleave", () => {
-    if (!panState) {
+    if (!panState && !moveState && !boxState) {
       hoverCell = null;
+      hoverF = null;
       drawGrid()
     }
   });
@@ -6078,6 +6540,32 @@
       if (deletePaintState && !deletePaintState.visited.has(key)) {
         deletePaintState.visited.add(key);
         attemptDelete(col, row);
+        drawGrid()
+      }
+      return
+    }
+    if (boxState) {
+      const f = cellFFromEvent(e);
+      boxState.x1 = f.x;
+      boxState.y1 = f.y;
+      if (!boxState.moved && Math.hypot(e.clientX - boxState.sx, e.clientY - boxState.sy) > 4) boxState.moved = true;
+      drawGrid();
+      return
+    }
+    if (moveState) {
+      const f = cellFFromEvent(e);
+      hoverF = f;
+      if (!moveState.moved && Math.hypot(e.clientX - moveState.sx, e.clientY - moveState.sy) > 4) {
+        moveState.moved = true;
+        moveState.parts = selectedParts();
+        moveState.orig = moveState.parts.map(pp => ({
+          col: pp.col,
+          row: pp.row,
+          rot: partRot(pp)
+        }))
+      }
+      if (moveState.moved) {
+        applyMove(f);
         drawGrid()
       }
       return
@@ -6104,92 +6592,146 @@
       deletePaintState = null;
       return
     }
-    if (!panState) return;
-    if (!panState.moved && panState.button === 0) {
-      const {
-        col: col,
-        row: row
-      } = cellFromEvent(e);
-      attemptPlace(col, row)
-    }
-    panState = null;
-    drawGrid()
-  });
-  gridCanvas.addEventListener("contextmenu", e => {
-    e.preventDefault();
-    if (mode !== "build") return;
-    if (dragPlaceMode) return;
-    const {
-      col: col,
-      row: row
-    } = cellFromEvent(e);
-    attemptDelete(col, row);
-    drawGrid()
-  });
-  window.addEventListener("keydown", e => {
-    if (mode !== "build") return;
-    if (e.key.toLowerCase() !== "r") return;
-    const tag = document.activeElement && document.activeElement.tagName || "";
-    if (tag === "INPUT" || tag === "TEXTAREA") return;
-    e.preventDefault();
-    if (hoverCell) {
-      for (let i = placedParts.length - 1; i >= 0; i--) {
-        const pp = placedParts[i];
-        const fp = placedFootprint(pp);
-        if (hoverCell.col >= fp.col && hoverCell.col < fp.col + fp.w && hoverCell.row >= fp.row && hoverCell.row <
-          fp.row + fp.h) {
-          const newRot = (partRot(pp) + 90) % 360;
-          const eff = effDims(pp.id, newRot);
-          const oldEff = effDims(pp.id, partRot(pp));
-          const cx = pp.col + oldEff.w / 2,
-            cy = pp.row + oldEff.h / 2;
-          const newCol = Math.round(cx - eff.w / 2),
-            newRow = Math.round(cy - eff.h / 2);
-          const others = placedParts.filter(o => o.uid !== pp.uid);
-          const savedCol = pp.col,
-            savedRow = pp.row,
-            savedRot = pp.rot;
-          pp.col = newCol;
-          pp.row = newRow;
-          pp.rot = newRot;
-          let valid = newCol >= 0 && newRow >= 0 && newCol + eff.w <= COLS && newRow + eff.h <= ROWS;
-          if (valid && PARTS[pp.id].type === "dock") {
-            const openDir = newRot,
-              mountDir = (newRot + 180) % 360;
-            const mounted = dirHullAdjacent(others, newCol, newRow, eff.w, eff.h, mountDir);
-            const openBlocked = dirHullAdjacent(others, newCol, newRow, eff.w, eff.h, openDir);
-            valid = mounted && !openBlocked
-          }
-          if (valid && !cheats.buildNoclip) {
-            const fp2 = {
-              col: newCol,
-              row: newRow,
-              w: eff.w,
-              h: eff.h
-            };
-            for (const o of others) {
-              if (rectsOverlap(fp2, placedFootprint(o))) {
-                valid = false;
-                break
-              }
-            }
-          }
-          if (valid) {
-            updateStats()
-          } else {
-            pp.col = savedCol;
-            pp.row = savedRow;
-            pp.rot = savedRot;
-            showToast("Can't rotate there.")
-          }
-          drawGrid();
-          return
+    if (boxState) {
+      const b = boxState;
+      boxState = null;
+      if (b.moved) {
+        const x0 = Math.min(b.x0, b.x1),
+          x1 = Math.max(b.x0, b.x1),
+          y0 = Math.min(b.y0, b.y1),
+          y1 = Math.max(b.y0, b.y1);
+        const hits = placedParts.filter(pp => {
+          const fp = placedFootprint(pp);
+          return fp.col < x1 && fp.col + fp.w > x0 && fp.row < y1 && fp.row + fp.h > y0
+        }).map(pp => pp.uid);
+        setSelection(b.add ? [...selUids, ...hits] : hits);
+        if (hits.length) setArmed(false)
+      } else if (b.button === 2) {
+        const hit = partAtCell(Math.floor(b.x0), Math.floor(b.y0));
+        if (hit && selUids.has(hit.uid) && selUids.size > 1) deleteSelection();
+        else {
+          attemptDelete(Math.floor(b.x0), Math.floor(b.y0));
+          updateSelPartInfo()
         }
       }
+      drawGrid();
+      updateEdCursor(e);
+      return
     }
-    selectedRot = (selectedRot + 90) % 360;
-    updateSelPartInfo();
-    drawGrid()
+    if (moveState) {
+      const ms = moveState;
+      moveState = null;
+      if (ms.moved) {
+        if (ms.valid) updateStats();
+        else {
+          ms.parts.forEach((pp, i) => {
+            pp.col = ms.orig[i].col;
+            pp.row = ms.orig[i].row;
+            pp.rot = ms.orig[i].rot
+          });
+          showToast("Can't place there.")
+        }
+      }
+      drawGrid();
+      updateEdCursor(e);
+      return
+    }
+    if (!panState) return;
+    if (!panState.moved && panState.button === 0 && !armed) setSelection([]);
+    panState = null;
+    drawGrid();
+    updateEdCursor(e)
+  });
+  gridCanvas.addEventListener("contextmenu", e => {
+    e.preventDefault()
+  });
+  window.addEventListener("keydown", e => {
+    if (mode !== "build" || !el("buildScreen").classList.contains("active")) return;
+    const tag = document.activeElement && document.activeElement.tagName || "";
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+    if (el("sfsModalOverlay").classList.contains("show")) return;
+    const k = e.key.toLowerCase();
+    const mod = e.ctrlKey || e.metaKey;
+    if (!mod && (k === "e" || k === "r" || k === "q")) {
+      e.preventDefault();
+      if (e.repeat) return;
+      rotateAction(k === "q" ? -1 : 1);
+      return
+    }
+    if (!mod && (k === "delete" || k === "backspace")) {
+      if (deleteSelection()) e.preventDefault();
+      return
+    }
+    if (k === "escape") {
+      if (moveState && moveState.moved) {
+        moveState.parts.forEach((pp, i) => Object.assign(pp, {
+          col: moveState.orig[i].col,
+          row: moveState.orig[i].row,
+          rot: moveState.orig[i].rot
+        }));
+        moveState = null
+      }
+      boxState = null;
+      setSelection([]);
+      setArmed(false);
+      drawGrid();
+      return
+    }
+    if (mod && k === "a") {
+      e.preventDefault();
+      setSelection(placedParts.map(pp => pp.uid));
+      setArmed(false);
+      drawGrid();
+      return
+    }
+    if (mod && k === "d") {
+      e.preventDefault();
+      pasteRecords(copySelection());
+      return
+    }
+    if (mod && k === "c") {
+      const c = copySelection();
+      if (c) {
+        edClipboard = c;
+        showToast("Copied " + c.length + " part" + (c.length > 1 ? "s" : "") + ".")
+      }
+      return
+    }
+    if (mod && k === "x") {
+      const c = copySelection();
+      if (c) {
+        edClipboard = c;
+        deleteSelection()
+      }
+      return
+    }
+    if (mod && k === "v") {
+      e.preventDefault();
+      pasteRecords(edClipboard);
+      return
+    }
+    const arrows = {
+      arrowleft: [-1, 0],
+      arrowright: [1, 0],
+      arrowup: [0, -1],
+      arrowdown: [0, 1]
+    };
+    if (arrows[k] && selUids.size && !moveState) {
+      e.preventDefault();
+      const step = e.shiftKey ? 4 : 1;
+      const sel = selectedParts();
+      const saved = sel.map(pp => ({
+        col: pp.col,
+        row: pp.row
+      }));
+      sel.forEach(pp => {
+        pp.col += arrows[k][0] * step;
+        pp.row += arrows[k][1] * step
+      });
+      if (groupValid(sel)) updateStats();
+      else sel.forEach((pp, i) => Object.assign(pp, saved[i]));
+      drawGrid()
+    }
   });
   gridCanvas.addEventListener("wheel", e => {
     e.preventDefault();
@@ -6338,11 +6880,72 @@
         y: oy + p.y * cellPx
       }), Math.max(1.2, cellPx * .11))
     }
-    if (hoverCell && mode === "build" && !panState) {
+    // Selection outlines, hovered-part hint, drag feedback and attach-point dots.
+    const drawNodeDots = (nodes, dirs, snap) => {
+      const rad = Math.max(3, Math.min(9, cellPx * .24));
+      nodes.forEach(n => {
+        if (dirs && !dirs.has(n.dir)) return;
+        const isSnap = snap && Math.abs(snap.x - n.x) < 1e-6 && Math.abs(snap.y - n.y) < 1e-6 && snap.dir === n.dir;
+        const sx = ox + n.x * cellPx,
+          sy = oy + n.y * cellPx;
+        gctx.beginPath();
+        gctx.arc(sx, sy, isSnap ? rad * 1.45 : rad, 0, Math.PI * 2);
+        gctx.fillStyle = isSnap ? "#7fd4ff" : "#1e90ff";
+        gctx.fill();
+        gctx.lineWidth = isSnap ? 2.5 : 1.5;
+        gctx.strokeStyle = "#ffffff";
+        gctx.stroke()
+      })
+    };
+    if (mode === "build") {
+      if (!armed && !moveState && !boxState && !panState && hoverF) {
+        const hp = partAtCell(Math.floor(hoverF.x), Math.floor(hoverF.y));
+        if (hp && !selUids.has(hp.uid)) {
+          const fp = placedFootprint(hp);
+          gctx.strokeStyle = "rgba(255,255,255,0.7)";
+          gctx.lineWidth = 1.5;
+          gctx.strokeRect(ox + fp.col * cellPx + .75, oy + fp.row * cellPx + .75, fp.w * cellPx - 1.5, fp.h * cellPx - 1.5)
+        }
+      }
+      const dragBad = moveState && moveState.moved && !moveState.valid;
+      selectedParts().forEach(pp => {
+        const fp = placedFootprint(pp);
+        const x = ox + fp.col * cellPx,
+          y = oy + fp.row * cellPx;
+        if (dragBad) {
+          gctx.fillStyle = "rgba(211,47,47,0.35)";
+          gctx.fillRect(x, y, fp.w * cellPx, fp.h * cellPx)
+        }
+        gctx.strokeStyle = dragBad ? "#ff5252" : "#ffb02e";
+        gctx.lineWidth = 2.5;
+        gctx.strokeRect(x + 1.25, y + 1.25, fp.w * cellPx - 2.5, fp.h * cellPx - 2.5)
+      });
+      if (moveState && moveState.moved && moveState.nodes) drawNodeDots(moveState.nodes, moveState.handDirs, moveState
+        .snap);
+      if (boxState && boxState.moved) {
+        const x0 = ox + Math.min(boxState.x0, boxState.x1) * cellPx,
+          y0 = oy + Math.min(boxState.y0, boxState.y1) * cellPx;
+        const bw = Math.abs(boxState.x1 - boxState.x0) * cellPx,
+          bh = Math.abs(boxState.y1 - boxState.y0) * cellPx;
+        gctx.fillStyle = "rgba(255,176,46,0.12)";
+        gctx.fillRect(x0, y0, bw, bh);
+        gctx.strokeStyle = "#ffb02e";
+        gctx.lineWidth = 1.5;
+        gctx.setLineDash([6, 4]);
+        gctx.strokeRect(x0 + .75, y0 + .75, bw - 1.5, bh - 1.5);
+        gctx.setLineDash([])
+      }
+    }
+    if (armed && hoverCell && mode === "build" && !panState && !moveState && !boxState) {
       const d = PARTS[selectedPartId];
       const eff = effDims(selectedPartId, selectedRot);
-      const c = Math.min(Math.max(hoverCell.col, 0), COLS - eff.w),
-        r = Math.min(Math.max(hoverCell.row, 0), ROWS - eff.h);
+      const gp = hoverF ? ghostPos() : null;
+      const c = gp ? gp.col : Math.min(Math.max(hoverCell.col, 0), COLS - eff.w),
+        r = gp ? gp.row : Math.min(Math.max(hoverCell.row, 0), ROWS - eff.h);
+      if (gp) {
+        const dirs = new Set(partNodesAt(selectedPartId, c, r, selectedRot).map(n => (n.dir + 180) % 360));
+        drawNodeDots(gp.nodes, dirs, gp.snap)
+      }
       const ok = canPlace(selectedPartId, c, r, selectedRot);
       if (ok && d.type === "separator") {
         const hypFp = {
@@ -6364,7 +6967,11 @@
         y = oy + r * cellPx;
       const ew = eff.w * cellPx,
         eh = eff.h * cellPx;
-      gctx.fillStyle = ok ? "rgba(255,69,0,0.22)" : "rgba(211,47,47,0.28)";
+      gctx.save();
+      gctx.globalAlpha = ok ? .6 : .35;
+      drawPartShapeRotated(gctx, d, x + ew / 2, y + eh / 2, d.w * cellPx, d.h * cellPx, selectedRot);
+      gctx.restore();
+      gctx.fillStyle = ok ? "rgba(255,69,0,0.12)" : "rgba(211,47,47,0.28)";
       gctx.fillRect(x, y, ew, eh);
       gctx.strokeStyle = ok ? "#FF4500" : "#D32F2F";
       gctx.lineWidth = 1.5;
@@ -6396,6 +7003,7 @@
 
   // ---------- Editor: undo history ----------
   let buildHistory = [];
+  let buildRedo = [];
   let lastBuildSnap = null;
   let buildHistoryMuted = false;
   const buildSnap = () => JSON.stringify(placedParts.map(pp => [pp.id, pp.col, pp.row, pp.rot || 0]));
@@ -6409,15 +7017,16 @@
     const cur = buildSnap();
     if (lastBuildSnap !== null && cur !== lastBuildSnap && !buildHistoryMuted) {
       buildHistory.push(lastBuildSnap);
-      if (buildHistory.length > 200) buildHistory.shift()
+      if (buildHistory.length > 200) buildHistory.shift();
+      buildRedo = []
     }
     lastBuildSnap = cur;
     syncUndoBtn()
   }
 
-  function undoBuild() {
-    if (!buildHistory.length) return;
-    const prev = JSON.parse(buildHistory.pop());
+  function restoreBuildSnap(snap) {
+    const prev = JSON.parse(snap);
+    selUids = new Set();
     placedParts = prev.map(a => ({
       id: a[0],
       col: a[1],
@@ -6428,25 +7037,44 @@
     buildHistoryMuted = true;
     updateStats();
     buildHistoryMuted = false;
+    updateSelPartInfo();
     drawGrid()
+  }
+
+  function undoBuild() {
+    if (!buildHistory.length) return;
+    buildRedo.push(buildSnap());
+    restoreBuildSnap(buildHistory.pop())
+  }
+
+  function redoBuild() {
+    if (!buildRedo.length) return;
+    const next = buildRedo.pop();
+    const redoKeep = buildRedo;
+    buildHistory.push(buildSnap());
+    restoreBuildSnap(next);
+    buildRedo = redoKeep
   }
   el("undoBtn").onclick = undoBuild;
   window.addEventListener("keydown", e => {
     if (mode !== "build" || !el("buildScreen").classList.contains("active")) return;
     const tag = document.activeElement && document.activeElement.tagName || "";
     if (tag === "INPUT" || tag === "TEXTAREA") return;
-    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
+    const k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && k === "z") {
       e.preventDefault();
       undoBuild()
+    } else if ((e.ctrlKey || e.metaKey) && (k === "y" || e.shiftKey && k === "z")) {
+      e.preventDefault();
+      redoBuild()
     }
   });
 
   // ---------- Editor: rotate button, menu drawer ----------
   el("rotateBtn").onclick = () => {
-    selectedRot = (selectedRot + 90) % 360;
-    updateSelPartInfo();
-    showToast("Rotation: " + selectedRot + "°");
-    drawGrid()
+    const hadSel = selUids.size > 0;
+    rotateAction(1);
+    if (!hadSel) showToast("Rotation: " + selectedRot + "°")
   };
   const setBuildDrawer = open => el("buildScreen").classList.toggle("drawer-open", open);
   el("buildMenuBtn").onclick = () => setBuildDrawer(true);
@@ -6488,6 +7116,7 @@
   gridCanvas.addEventListener("touchstart", e => {
     if (mode !== "build") return;
     e.preventDefault();
+    hoverF = null;
     if (edTouch && edTouch.timer) clearTimeout(edTouch.timer);
     if (e.touches.length >= 2) {
       const pi = edPinchInfo(e.touches[0], e.touches[1]);
