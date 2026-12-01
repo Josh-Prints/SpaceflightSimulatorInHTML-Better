@@ -397,6 +397,99 @@
     max-width:70%;text-align:center;
   }
 
+  /* ---------- Rocket editor (build screen) ---------- */
+  body.in-build header{display:none;}
+  body.in-build #toastMsg{top:calc(58px + env(safe-area-inset-top));}
+  body.in-build #tutorialBanner{top:calc(58px + env(safe-area-inset-top));}
+  #buildScreen{--ed-blue:#3b78c8;--ed-panel:rgba(22,52,104,0.82);--ed-panel-hi:rgba(255,255,255,0.16);--ed-sel:#ffb02e;}
+  #gridCanvas{background:var(--ed-blue);touch-action:none;}
+  #partSidebar{
+    position:absolute;top:0;left:0;bottom:0;width:76px;z-index:3;
+    display:flex;flex-direction:column;align-items:stretch;
+    background:var(--ed-panel);border-right:1px solid rgba(255,255,255,0.14);
+    padding:calc(6px + env(safe-area-inset-top)) 6px calc(6px + env(safe-area-inset-bottom));
+  }
+  .ed-btn{
+    -webkit-tap-highlight-color:transparent;
+    background:linear-gradient(#5d8fd6,#3566b0);border:1px solid rgba(255,255,255,0.35);border-radius:6px;
+    color:#fff;font-family:var(--font-body);font-weight:700;font-size:20px;line-height:1;
+    min-width:40px;height:40px;display:flex;align-items:center;justify-content:center;padding:0 8px;cursor:pointer;
+    box-shadow:0 2px 0 rgba(0,0,0,0.25),inset 0 1px 0 rgba(255,255,255,0.25);
+  }
+  .ed-btn:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(0,0,0,0.25);}
+  .ed-btn.small{min-width:34px;height:34px;font-size:17px;}
+  .ed-btn.toggle.active{background:linear-gradient(#ffc85a,#e59a12);border-color:#fff3d0;color:#3a2600;}
+  .ed-menu{width:100%;margin-bottom:6px;flex-shrink:0;}
+  .ed-palette{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;margin:0 -6px;padding:0 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+  .ed-palette::-webkit-scrollbar{display:none;}
+  .ed-cat{
+    font-family:var(--font-body);font-size:9.5px;font-weight:700;color:#fff;text-align:center;line-height:1.1;
+    background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.22);border-radius:5px;
+    padding:5px 2px;margin:8px 0 6px;text-shadow:0 1px 1px rgba(0,0,0,0.4);
+  }
+  .ed-cat:first-child{margin-top:0;}
+  .ed-thumb{
+    display:block;width:100%;padding:4px 0;margin:0 0 4px;background:none;border:2px solid transparent;border-radius:6px;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .ed-thumb canvas{display:block;margin:0 auto;pointer-events:none;}
+  .ed-thumb:hover{background:var(--ed-panel-hi);}
+  .ed-thumb.selected{border-color:var(--ed-sel);background:rgba(255,176,46,0.18);}
+  .ed-tutnote{font-size:9.5px;color:#ffd27a;font-weight:700;text-align:center;margin:2px 0 6px;line-height:1.2;}
+  .ed-tools{display:flex;flex-direction:column;gap:6px;margin-top:6px;flex-shrink:0;}
+  .ed-tools .ed-btn{width:100%;}
+  .ed-selinfo{
+    position:absolute;top:calc(8px + env(safe-area-inset-top));left:96px;right:120px;z-index:2;pointer-events:none;
+    display:flex;justify-content:flex-start;
+  }
+  .ed-selinfo .pill{
+    pointer-events:auto;display:flex;align-items:center;gap:8px;max-width:100%;
+    background:var(--ed-panel);border:1px solid rgba(255,255,255,0.25);border-radius:8px;padding:6px 8px 6px 10px;
+    color:#fff;font-family:var(--font-body);font-size:12px;
+  }
+  .ed-selinfo .pill .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ed-selinfo .pill .meta{opacity:.75;font-size:11px;white-space:nowrap;}
+  .ed-selinfo .pill button{flex-shrink:0;width:22px;height:22px;border-radius:50%;border:1px solid rgba(255,255,255,0.6);background:none;color:#fff;font:700 12px/1 Georgia,serif;cursor:pointer;padding:0;}
+  .ed-topright{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:3;display:flex;gap:6px;}
+  .ed-launch{
+    -webkit-tap-highlight-color:transparent;
+    background:linear-gradient(#5fd06a,#2e9a3a);border:1px solid rgba(255,255,255,0.5);border-radius:8px;color:#fff;
+    font-family:var(--font-body);font-weight:800;font-size:14px;letter-spacing:.03em;padding:10px 16px;cursor:pointer;
+    box-shadow:0 2px 0 rgba(0,0,0,0.3),inset 0 1px 0 rgba(255,255,255,0.3);text-shadow:0 1px 1px rgba(0,0,0,0.35);
+  }
+  .ed-launch:disabled{background:linear-gradient(#8a99ad,#66758a);opacity:.85;cursor:not-allowed;}
+  .ed-zoom{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));z-index:2;display:flex;flex-direction:column;gap:6px;}
+  .ed-undo{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:2;width:56px;height:56px;border-radius:10px;}
+  .ed-undo:disabled{opacity:.5;cursor:default;}
+  .ed-readout{
+    position:absolute;left:76px;right:0;bottom:calc(12px + env(safe-area-inset-bottom));z-index:1;pointer-events:none;
+    text-align:center;color:#fff;font-family:var(--font-body);font-size:13px;line-height:1.35;font-weight:600;
+    text-shadow:0 1px 2px rgba(0,0,0,0.6),0 0 6px rgba(0,0,0,0.35);
+  }
+  .ed-readout b{font-weight:800;}
+  .ed-readout .ed-warn{color:#ffd0c8;font-size:11.5px;min-height:0;}
+  .ed-readout .ed-warn:empty{display:none;}
+  .ed-drawer-scrim{position:absolute;inset:0;background:rgba(0,0,0,0.35);z-index:8;display:none;}
+  .ed-drawer{
+    position:absolute;top:0;bottom:0;left:0;width:min(300px,86vw);z-index:9;background:var(--bg);color:var(--primary);
+    border-right:1px solid var(--primary);overflow-y:auto;padding:12px 14px calc(14px + env(safe-area-inset-bottom));
+    transform:translateX(-102%);transition:transform .18s ease;display:flex;flex-direction:column;gap:12px;
+  }
+  #buildScreen.drawer-open .ed-drawer{transform:none;}
+  #buildScreen.drawer-open .ed-drawer-scrim{display:block;}
+  .ed-drawer-head{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:15px;}
+  .ed-drawer-actions{display:flex;flex-direction:column;gap:6px;}
+  .ed-drawer-actions .btn{text-align:left;}
+  .ed-section h3{margin:0 0 6px;font-size:13px;font-weight:700;border-bottom:1px solid var(--secondary);padding-bottom:4px;}
+  .ed-drawer .float-buildcheats{width:auto;top:auto !important;right:auto;}
+  .ed-hint{font-size:11.5px;line-height:1.45;color:var(--primary);opacity:.85;}
+  @media (max-width:420px){
+    #partSidebar{width:64px;}
+    .ed-readout{left:64px;font-size:12px;}
+    .ed-selinfo{left:82px;right:104px;}
+    .ed-selinfo .pill .meta{display:none;}
+    .ed-launch{padding:9px 12px;font-size:13px;}
+  }
   @media (max-width:900px), (max-height:650px){
     :root{ --sp-5:10px; --sp-4:8px; }
     .float-palette{width:170px;}
@@ -523,50 +616,74 @@
     <div class="screen" id="buildScreen">
       <canvas id="gridCanvas"></canvas>
 
-      <div class="float-panel float-palette" id="palette"><h3>Parts</h3></div>
-
-      <div class="float-panel float-stats" id="statsPanel">
-        <h3>Rocket stats</h3>
-        <div class="stat-line"><span>Dry mass</span><b id="s-dry">-</b></div>
-        <div class="stat-line"><span>Fuel mass</span><b id="s-fuel">-</b></div>
-        <div class="stat-line"><span>Total thrust</span><b id="s-thrust">-</b></div>
-        <div class="stat-line"><span>Thrust/weight</span><b id="s-twr">-</b></div>
-        <div class="stat-line"><span>Est. Δv</span><b id="s-dv">-</b></div>
-        <div class="warn-text" id="s-warn"></div>
-      </div>
-
-      <div class="float-panel float-zoom">
-        <button class="icon-btn" id="gridZoomOut" title="Zoom out">–</button>
-        <button class="icon-btn" id="gridZoomReset" title="Reset view">⟳</button>
-        <button class="icon-btn" id="gridZoomIn" title="Zoom in">+</button>
-      </div>
-
-      <div class="float-panel" id="buildActionBar">
-        <button class="btn danger" id="clearBtn">Clear rocket</button>
-        <button class="btn" id="saveRocketBtn">Save Rocket</button>
-        <button class="btn primary" id="launchBtn">Launch ▲</button>
-        <button class="btn toggle" id="symmetryBtn" title="Mirror part placement across the centerline"><span class="toggle-dot"></span>Symmetry</button>
-        <button class="btn toggle" id="dragModeBtn" title="Drag across the grid to place or delete parts"><span class="toggle-dot"></span>Drag Mode</button>
-      </div>
-
-      <div class="float-panel float-savedrockets" id="savedRocketsPanel">
-        <h3>Saved Rockets</h3>
-        <div id="savedRocketsList"></div>
-      </div>
-
-      <div class="float-panel float-buildcheats" id="buildCheatsPanel">
-        <h3>Cheats <span class="cheat-tag">dev</span></h3>
-        <div class="cheat-row">
-          <input type="checkbox" id="cheatNoclip">
-          <label for="cheatNoclip">Noclip (overlap parts)</label>
+      <aside id="partSidebar">
+        <button class="ed-btn ed-menu" id="buildMenuBtn" title="Menu">&#9776;</button>
+        <div class="ed-palette" id="palette"></div>
+        <div class="ed-tools">
+          <button class="ed-btn toggle" id="symmetryBtn" title="Symmetry: mirror placement across the centre line"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2v20" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/><path d="M9 6 3 12l6 6zM15 6l6 6-6 6z" fill="currentColor"/></svg></button>
+          <button class="ed-btn toggle" id="dragModeBtn" title="Drag mode: drag across the grid to place parts (long-press or right-drag to delete)"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 20c4-1 6-5 8-8s5-6 8-8" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="4" cy="20" r="2.2" fill="currentColor"/></svg></button>
+          <button class="ed-btn" id="rotateBtn" title="Rotate selected part 90&deg; (R)"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M19 12a7 7 0 1 1-2.05-4.95" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M20 3v6h-6z" fill="currentColor"/></svg></button>
         </div>
-        <div class="cheat-row">
-          <input type="checkbox" id="cheatBigGrid">
-          <label for="cheatBigGrid">More Build Space (64x96)</label>
-        </div>
+      </aside>
+
+      <div class="ed-selinfo" id="selPartInfo"></div>
+
+      <div class="ed-topright">
+        <button class="ed-launch" id="launchBtn">Launch &#9650;</button>
       </div>
 
-      <div class="float-panel float-hint" id="buildHint">Click: place part &nbsp;·&nbsp; Right-click: remove &nbsp;·&nbsp; R: rotate 90&deg; (hover a placed part to rotate it) &nbsp;·&nbsp; Drag: pan &nbsp;·&nbsp; Scroll: zoom</div>
+      <div class="ed-zoom">
+        <button class="ed-btn small" id="gridZoomIn" title="Zoom in">+</button>
+        <button class="ed-btn small" id="gridZoomReset" title="Reset view">&#10227;</button>
+        <button class="ed-btn small" id="gridZoomOut" title="Zoom out">&ndash;</button>
+      </div>
+
+      <div class="ed-readout" id="buildReadout">
+        <div>Mass: <b id="r-mass">0t</b></div>
+        <div>Thrust: <b id="r-thrust">0t</b></div>
+        <div>Thrust / Weight: <b id="r-twr">0.00</b></div>
+        <div class="ed-warn" id="s-warn"></div>
+      </div>
+
+      <button class="ed-btn ed-undo" id="undoBtn" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M9 5 3 11l6 6" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 11h9a7 7 0 0 1 7 7v1" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round"/></svg></button>
+
+      <div class="ed-drawer-scrim" id="buildDrawerScrim"></div>
+      <div class="ed-drawer" id="buildDrawer">
+        <div class="ed-drawer-head"><span>Menu</span><button class="icon-btn" id="buildDrawerClose" title="Close">&#10005;</button></div>
+        <div class="ed-drawer-actions">
+          <button class="btn" id="buildMainMenuBtn">&#8962; Main menu</button>
+          <button class="btn" id="saveRocketBtn">Save rocket</button>
+          <button class="btn danger" id="clearBtn">Clear rocket</button>
+        </div>
+        <div class="ed-section" id="statsPanel">
+          <h3>Rocket stats</h3>
+          <div class="stat-line"><span>Dry mass</span><b id="s-dry">-</b></div>
+          <div class="stat-line"><span>Fuel mass</span><b id="s-fuel">-</b></div>
+          <div class="stat-line"><span>Total thrust</span><b id="s-thrust">-</b></div>
+          <div class="stat-line"><span>Thrust/weight</span><b id="s-twr">-</b></div>
+          <div class="stat-line"><span>Est. &Delta;v</span><b id="s-dv">-</b></div>
+        </div>
+        <div class="ed-section" id="savedRocketsPanel">
+          <h3>Saved Rockets</h3>
+          <div id="savedRocketsList"></div>
+        </div>
+        <div class="ed-section float-buildcheats" id="buildCheatsPanel">
+          <h3>Cheats <span class="cheat-tag">dev</span></h3>
+          <div class="cheat-row">
+            <input type="checkbox" id="cheatNoclip">
+            <label for="cheatNoclip">Noclip (overlap parts)</label>
+          </div>
+          <div class="cheat-row">
+            <input type="checkbox" id="cheatBigGrid">
+            <label for="cheatBigGrid">More Build Space (64x96)</label>
+          </div>
+        </div>
+        <div class="ed-section ed-hint" id="buildHint">
+          <h3>Controls</h3>
+          Tap a part on the left, then tap the grid to place it. Long-press a placed part to remove it. Drag with one finger to pan, pinch to zoom.<br><br>
+          Mouse: click to place, right-click to remove, drag to pan, scroll to zoom, R to rotate (hover a placed part to rotate it), Ctrl+Z to undo.
+        </div>
+      </div>
     </div>
 
     <div class="screen" id="flightScreen">
@@ -3874,13 +3991,24 @@
     }
   };
   const PART_LIST = Object.values(PARTS);
-  const PART_CATS = ["Command", "Fuel", "Engines", "Staging", "Aero", "Utility"];
+  const EDITOR_PART_CATS = {
+    "Control": ["pod", "rcs", "dock"],
+    "Heat Shields": ["heatShieldS", "heatShieldM", "heatShieldL"],
+    "Staging": ["sep"],
+    "Fuel Tanks": ["tankS", "tankM", "tankL", "fuelComp"],
+    "Engines": ["engB", "engA", "engQB", "engQA", "ionEngine"],
+    "Aero": ["coneS", "coneM", "coneL", "fairTip", "fairS", "fairM", "fairL", "chute"],
+    "Utility": ["legs", "wheel", "solar", "ionStorage"]
+  };
+  const PART_CATS = Object.keys(EDITOR_PART_CATS);
+  PART_CATS.forEach(c => EDITOR_PART_CATS[c].forEach(id => {
+    if (PARTS[id]) PARTS[id].cat = c
+  }));
   const ION_STORAGE_CAPACITY = 100;
   const FUELCOMP_MAX_ION = 2e4;
   const FUELCOMP_HOURS = 4;
   const FUELCOMP_ION_PER_SEC = FUELCOMP_MAX_ION / (FUELCOMP_HOURS * 3600);
   const FUELCOMP_FUEL_PER_ION = .8;
-  let paletteCat = "All";
 
   function roundRectPath(ctx, x, y, w, h, r) {
     r = Math.max(0, Math.min(r, w / 2, h / 2));
@@ -3916,9 +4044,39 @@
   }
 
   function buildPartShapePath(ctx, d, x, y, w, h) {
-    if (d.type === "pod") {
+    if (d.type === "pod" && !d.planeCockpit) {
+      const r = Math.min(w, h) * .12;
+      ctx.beginPath();
+      ctx.moveTo(x + w * .24 + r, y);
+      ctx.lineTo(x + w * .76 - r, y);
+      ctx.quadraticCurveTo(x + w * .76, y, x + w * .78, y + r);
+      ctx.lineTo(x + w, y + h * .84);
+      ctx.lineTo(x + w, y + h);
+      ctx.lineTo(x, y + h);
+      ctx.lineTo(x, y + h * .84);
+      ctx.lineTo(x + w * .22, y + r);
+      ctx.quadraticCurveTo(x + w * .24, y, x + w * .24 + r, y);
+      ctx.closePath()
+    } else if (d.type === "pod") {
       roundRectPath(ctx, x, y, w, h, Math.min(w, h) * .22)
-    } else if (d.type === "engine" || d.type === "srb") {
+    } else if (d.type === "engine") {
+      ctx.beginPath();
+      ctx.moveTo(x + w * .08, y);
+      ctx.lineTo(x + w * .92, y);
+      ctx.lineTo(x + w * .92, y + h * .13);
+      ctx.lineTo(x + w * .8, y + h * .13);
+      ctx.lineTo(x + w * .8, y + h * .4);
+      ctx.lineTo(x + w * .67, y + h * .4);
+      ctx.lineTo(x + w * .68, y + h * .49);
+      ctx.quadraticCurveTo(x + w * .74, y + h * .8, x + w * .97, y + h);
+      ctx.lineTo(x + w * .03, y + h);
+      ctx.quadraticCurveTo(x + w * .26, y + h * .8, x + w * .32, y + h * .49);
+      ctx.lineTo(x + w * .33, y + h * .4);
+      ctx.lineTo(x + w * .2, y + h * .4);
+      ctx.lineTo(x + w * .2, y + h * .13);
+      ctx.lineTo(x + w * .08, y + h * .13);
+      ctx.closePath()
+    } else if (d.type === "srb") {
       ctx.beginPath();
       ctx.moveTo(x + w * .12, y);
       ctx.lineTo(x + w * .88, y);
@@ -3958,11 +4116,7 @@
       ctx.lineTo(botX, y + h);
       ctx.closePath()
     } else if (d.type === "cone") {
-      ctx.beginPath();
-      ctx.moveTo(x + w / 2, y);
-      ctx.lineTo(x + w, y + h);
-      ctx.lineTo(x, y + h);
-      ctx.closePath()
+      ogivePath(ctx, x, y, w, h)
     } else if (d.type === "wheel" || d.type === "legs") {
       roundRectPath(ctx, x, y, w, h, Math.min(w, h) * .5)
     } else if (d.type === "rcs") {
@@ -3995,11 +4149,7 @@
       roundRectPath(ctx, x + w * .25, y, w * .5, h, 2)
     } else if (d.type === "fairing") {
       if (d.fairingTip) {
-        ctx.beginPath();
-        ctx.moveTo(x + w / 2, y);
-        ctx.lineTo(x + w * .92, y + h);
-        ctx.lineTo(x + w * .08, y + h);
-        ctx.closePath()
+        ogivePath(ctx, x, y, w, h)
       } else {
         roundRectPath(ctx, x, y, w, h, Math.min(w, h) * .08)
       }
@@ -4012,7 +4162,267 @@
     }
   }
 
+  // ---------- Styled part textures (procedural, shaded metal look) ----------
+  function cylGrad(ctx, x, w, base) {
+    const g = ctx.createLinearGradient(x, 0, x + w, 0);
+    g.addColorStop(0, shadeColor(base, -.36));
+    g.addColorStop(.08, shadeColor(base, -.16));
+    g.addColorStop(.26, shadeColor(base, .1));
+    g.addColorStop(.38, shadeColor(base, .16));
+    g.addColorStop(.55, shadeColor(base, .04));
+    g.addColorStop(.8, shadeColor(base, -.09));
+    g.addColorStop(.93, shadeColor(base, -.2));
+    g.addColorStop(1, shadeColor(base, -.38));
+    return g
+  }
+
+  function partOutline(ctx, w) {
+    ctx.lineWidth = Math.max(.8, Math.min(1.6, w * .03));
+    ctx.strokeStyle = "rgba(10,14,22,0.7)";
+    ctx.stroke()
+  }
+
+  function bandRect(ctx, x, y, w, h, base) {
+    ctx.fillStyle = cylGrad(ctx, x, w, base);
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = "rgba(255,255,255,0.18)";
+    ctx.fillRect(x, y, w, Math.max(.5, h * .18));
+    ctx.fillStyle = "rgba(0,0,0,0.22)";
+    ctx.fillRect(x, y + h - Math.max(.5, h * .18), w, Math.max(.5, h * .18))
+  }
+
+  function ogivePath(ctx, x, y, w, h) {
+    ctx.beginPath();
+    ctx.moveTo(x, y + h);
+    ctx.bezierCurveTo(x + w * .02, y + h * .5, x + w * .3, y + h * .1, x + w / 2, y);
+    ctx.bezierCurveTo(x + w * .7, y + h * .1, x + w * .98, y + h * .5, x + w, y + h);
+    ctx.closePath()
+  }
+
+  function engineColor(d) {
+    const n = parseInt(d.color.replace("#", ""), 16);
+    const lum = .3 * (n >> 16) + .59 * (n >> 8 & 255) + .11 * (n & 255);
+    return lum < 50 ? "#d9a520" : d.color
+  }
+
+  function drawPartStyled(ctx, d, x, y, w, h) {
+    const t = d.type;
+    if (t === "tank" && !d.adapter) {
+      ctx.save();
+      roundRectPath(ctx, x, y, w, h, Math.min(w, h) * .04);
+      ctx.fillStyle = cylGrad(ctx, x, w, "#e4e8ee");
+      ctx.fill();
+      ctx.clip();
+      const rh = Math.max(1.5, Math.min(h * .085, w * .14));
+      bandRect(ctx, x, y, w, rh, "#868c96");
+      bandRect(ctx, x, y + h - rh, w, rh, "#868c96");
+      if (h / w >= 1.4) {
+        const mh = rh * .55;
+        bandRect(ctx, x, y + h / 2 - mh / 2, w, mh, "#9aa0aa")
+      }
+      ctx.strokeStyle = "rgba(60,70,85,0.18)";
+      ctx.lineWidth = Math.max(.6, w * .012);
+      const segs = Math.max(2, Math.round(h / w * 2));
+      for (let i = 1; i < segs; i++) {
+        const ly = y + h * i / segs;
+        if (Math.abs(ly - (y + h / 2)) < rh) continue;
+        ctx.beginPath();
+        ctx.moveTo(x, Math.round(ly) + .5);
+        ctx.lineTo(x + w, Math.round(ly) + .5);
+        ctx.stroke()
+      }
+      ctx.restore();
+      ctx.save();
+      roundRectPath(ctx, x, y, w, h, Math.min(w, h) * .04);
+      partOutline(ctx, w);
+      ctx.restore();
+      return true
+    }
+    if (t === "engine") {
+      ctx.save();
+      const accent = engineColor(d);
+      const ion = !!d.ionOnly;
+      // mount plate
+      bandRect(ctx, x + w * .08, y, w * .84, h * .13, "#9aa1ab");
+      // pump housing
+      ctx.fillStyle = cylGrad(ctx, x + w * .2, w * .6, ion ? "#56606b" : "#5b6068");
+      ctx.fillRect(x + w * .2, y + h * .13, w * .6, h * .27);
+      ctx.fillStyle = accent;
+      ctx.globalAlpha = .85;
+      ctx.fillRect(x + w * .2, y + h * .22, w * .6, h * .07);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "rgba(255,255,255,0.15)";
+      ctx.fillRect(x + w * .2, y + h * .13, w * .6, h * .025);
+      // throat
+      ctx.fillStyle = cylGrad(ctx, x + w * .33, w * .34, "#3c4048");
+      ctx.fillRect(x + w * .33, y + h * .4, w * .34, h * .1);
+      // bell nozzle
+      ctx.beginPath();
+      ctx.moveTo(x + w * .32, y + h * .49);
+      ctx.lineTo(x + w * .68, y + h * .49);
+      ctx.quadraticCurveTo(x + w * .74, y + h * .8, x + w * .97, y + h);
+      ctx.lineTo(x + w * .03, y + h);
+      ctx.quadraticCurveTo(x + w * .26, y + h * .8, x + w * .32, y + h * .49);
+      ctx.closePath();
+      ctx.fillStyle = cylGrad(ctx, x, w, ion ? "#2e4656" : "#2b2d32");
+      ctx.fill();
+      partOutline(ctx, w);
+      ctx.strokeStyle = "rgba(255,255,255,0.12)";
+      ctx.lineWidth = Math.max(.6, w * .015);
+      for (let i = 1; i <= 3; i++) {
+        const ty = y + h * (.5 + i * .12),
+          f = (ty - (y + h * .49)) / (h * .51);
+        const half = w * (.18 + .29 * f * f);
+        ctx.beginPath();
+        ctx.moveTo(x + w / 2 - half, ty);
+        ctx.lineTo(x + w / 2 + half, ty);
+        ctx.stroke()
+      }
+      ctx.fillStyle = ion ? "rgba(120,230,255,0.55)" : "rgba(8,8,10,0.9)";
+      ctx.beginPath();
+      ctx.ellipse(x + w / 2, y + h * .985, w * .44, Math.max(.8, h * .03), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.rect(x + w * .08, y, w * .84, h * .13);
+      ctx.rect(x + w * .2, y + h * .13, w * .6, h * .27);
+      ctx.rect(x + w * .33, y + h * .4, w * .34, h * .1);
+      partOutline(ctx, w);
+      ctx.restore();
+      return true
+    }
+    if (t === "pod" && !d.planeCockpit) {
+      ctx.save();
+      buildPartShapePath(ctx, d, x, y, w, h);
+      ctx.fillStyle = cylGrad(ctx, x, w, "#e8ebf0");
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+      bandRect(ctx, x, y + h * .84, w, h * .16, "#5c626b");
+      bandRect(ctx, x, y, w, h * .08, "#8a909a");
+      ctx.restore();
+      partOutline(ctx, w);
+      const cx = x + w / 2,
+        cy = y + h * .42,
+        rr = Math.min(w, h) * .17;
+      ctx.fillStyle = "#3a4048";
+      ctx.beginPath();
+      ctx.arc(cx, cy, rr * 1.28, 0, Math.PI * 2);
+      ctx.fill();
+      const wg = ctx.createLinearGradient(cx - rr, cy - rr, cx + rr, cy + rr);
+      wg.addColorStop(0, "#9fd0ff");
+      wg.addColorStop(.45, "#2f6fb8");
+      wg.addColorStop(1, "#0c2245");
+      ctx.fillStyle = wg;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.55)";
+      ctx.beginPath();
+      ctx.ellipse(cx - rr * .35, cy - rr * .38, rr * .32, rr * .18, -.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return true
+    }
+    if (t === "cone" || t === "fairing" && d.fairingTip) {
+      ctx.save();
+      ogivePath(ctx, x, y, w, h);
+      ctx.fillStyle = cylGrad(ctx, x, w, t === "cone" ? "#e6e9ee" : "#dfe3e9");
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+      bandRect(ctx, x, y + h - Math.max(1.5, h * .08), w, Math.max(1.5, h * .08), "#868c96");
+      ctx.restore();
+      partOutline(ctx, w);
+      ctx.restore();
+      return true
+    }
+    if (t === "fairing") {
+      ctx.save();
+      roundRectPath(ctx, x, y, w, h, Math.min(w, h) * .05);
+      ctx.fillStyle = cylGrad(ctx, x, w, "#dfe3e9");
+      ctx.fill();
+      ctx.strokeStyle = "rgba(40,50,65,0.35)";
+      ctx.lineWidth = Math.max(.7, w * .02);
+      ctx.beginPath();
+      ctx.moveTo(x + w / 2, y);
+      ctx.lineTo(x + w / 2, y + h);
+      ctx.stroke();
+      roundRectPath(ctx, x, y, w, h, Math.min(w, h) * .05);
+      partOutline(ctx, w);
+      ctx.restore();
+      return true
+    }
+    if (t === "separator") {
+      ctx.save();
+      roundRectPath(ctx, x, y, w, h, Math.min(w, h) * .1);
+      ctx.fillStyle = cylGrad(ctx, x, w, "#50565f");
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = "rgba(255,255,255,0.18)";
+      ctx.fillRect(x, y, w, h * .22);
+      ctx.fillStyle = "#e3b02a";
+      ctx.fillRect(x, y + h * .42, w, Math.max(1, h * .16));
+      ctx.fillStyle = "#1c1e22";
+      const stripe = Math.max(3, w / 10);
+      for (let sx = x - stripe; sx < x + w; sx += stripe * 2) {
+        ctx.beginPath();
+        ctx.moveTo(sx, y + h * .58);
+        ctx.lineTo(sx + stripe, y + h * .42);
+        ctx.lineTo(sx + stripe * 1.6, y + h * .42);
+        ctx.lineTo(sx + stripe * .6, y + h * .58);
+        ctx.closePath();
+        ctx.fill()
+      }
+      ctx.restore();
+      roundRectPath(ctx, x, y, w, h, Math.min(w, h) * .1);
+      partOutline(ctx, w);
+      ctx.restore();
+      return true
+    }
+    if (t === "heatshield") {
+      ctx.save();
+      buildPartShapePath(ctx, d, x, y, w, h);
+      const hg = ctx.createLinearGradient(x, y, x, y + h * .5);
+      hg.addColorStop(0, "#6b5544");
+      hg.addColorStop(.4, "#3d3029");
+      hg.addColorStop(1, "#1d1714");
+      ctx.fillStyle = hg;
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = cylGrad(ctx, x, w, "#4a3c32");
+      ctx.globalAlpha = .55;
+      ctx.fillRect(x, y, w, h);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      const tile = Math.max(2, w / 8);
+      for (let tx = x + tile; tx < x + w; tx += tile) ctx.fillRect(tx, y, Math.max(.5, w * .01), h * .5);
+      ctx.restore();
+      partOutline(ctx, w);
+      ctx.restore();
+      return true
+    }
+    if (t === "chute") {
+      ctx.save();
+      buildPartShapePath(ctx, d, x, y, w, h);
+      ctx.fillStyle = cylGrad(ctx, x, w, "#e9ecf0");
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = cylGrad(ctx, x, w, "#d9532b");
+      ctx.fillRect(x, y, w, h * .38);
+      bandRect(ctx, x, y + h * .82, w, h * .18, "#7d838c");
+      ctx.restore();
+      partOutline(ctx, w);
+      ctx.restore();
+      return true
+    }
+    return false
+  }
+
   function drawPartShape(ctx, d, x, y, w, h) {
+    if (drawPartStyled(ctx, d, x, y, w, h)) return;
     ctx.save();
     buildPartShapePath(ctx, d, x, y, w, h);
     if (d.type === "engine") {
@@ -4785,88 +5195,121 @@
     if (e.key === "Escape" && el("sfsModalOverlay").classList.contains("show")) closeModal()
   });
 
+  function partInfoHtml(p) {
+    let statsHtml = `${p.w}×${p.h} cells &nbsp;·&nbsp; mass ${p.dryMass+(p.rawMass||0)}`;
+    if (p.type === "pod") statsHtml +=
+      `<br>The main piece of your ship. Seperators will remove the piece of the ship with the least of these.`;
+    if (p.type === "tank") statsHtml += `<br>fuel capacity ${p.fuel}`;
+    if (p.id === "tankS") statsHtml += `<br>Small fuel for small applications.`;
+    if (p.id === "tankM") statsHtml += `<br>Medium fuel for bigger engines and medium sized missions.`;
+    if (p.id === "tankL") statsHtml += `<br>Big boy fuel for when you are getting OUT.`;
+    if (p.type === "engine" && !p.ionOnly) statsHtml +=
+      `<br>thrust ${p.thrust.toLocaleString()} &nbsp;·&nbsp; burn ${p.fuelRate}/s`;
+    if (p.type === "engine" && p.ionOnly) statsHtml +=
+      `<br>thrust ${p.thrust.toLocaleString()} &nbsp;·&nbsp; ion draw ${p.fuelRate}/s &nbsp;·&nbsp; draws only from Ion Storage`;
+    if (p.id === "engB") statsHtml += `<br>Basic engine for basic needs.`;
+    if (p.id === "engA") statsHtml += `<br>Advanced engine. It doesn't play games.`;
+    if (p.id === "engQB") statsHtml +=
+      `<br>This is if you need a fast engine that's fast. Eats fuel quick though.`;
+    if (p.id === "engQA") statsHtml += `<br>Unreasonable. Just unreasonable.`;
+    if (p.type === "chute") statsHtml += `<br>deploy in flight to boost atmospheric braking`;
+    if (p.type === "separator") statsHtml += `<br>activate in flight to split the rocket in two`;
+    if (p.type === "dock") statsHtml +=
+      `<br>yellow arrow = connecting side &nbsp;·&nbsp; press R to rotate &nbsp;·&nbsp; snaps two ships together when the arrows meet face to face`;
+    if (p.type === "rcs") statsHtml +=
+      `<br>WASD strafe thrust &nbsp;·&nbsp; thrust ${p.thrust.toLocaleString()}`;
+    if (p.type === "wheel") statsHtml += `<br>A/D drive while landed`;
+    if (p.type === "legs") statsHtml += `<br>structural landing support`;
+    if (p.type === "cone") statsHtml += `<br>reduces air drag when mounted on a tank`;
+    if (p.type === "fairing") statsHtml += `<br>reduces air drag when mounted on a tank`;
+    if (p.type === "solar") statsHtml +=
+      `<br>speeds up nearby Ion Storage charging &nbsp;·&nbsp; more panels = faster charge`;
+    if (p.type === "ionstorage") statsHtml +=
+      `<br>stores ${ION_STORAGE_CAPACITY} ion charge &nbsp;·&nbsp; recharges near stars, much faster the closer you are &nbsp;·&nbsp; needs Solar Panels to charge`;
+    if (p.type === "fuelcompressor") statsHtml +=
+      `<br>A heavy electronic beast which can cook up fuel. Not very efficient, but smaller than a fuel tank if you can wait given you have the ion power to supply it.` +
+      `<ul class="pstats-bullets"><li>Produces 2200 fuel</li><li>-20,000 ion charge to do this</li></ul>`;
+    if (p.type === "heatshield") statsHtml +=
+      `<br>Mounts facing the oncoming airflow during reentry and shields parts stacked behind it from heat build-up. Blocks ${Math.round(p.heatBlock*100)}% of incoming heat for shielded parts.`;
+    if (p.heatShield && p.type !== "heatshield") statsHtml +=
+      `<br>Its dense housing also blocks ${Math.round(p.heatBlock*100)}% of incoming reentry heat for parts stacked behind it.`;
+    if (typeof p.heatResist === "number") statsHtml +=
+      `<ul class="pstats-bullets"><li>Heat resistance: ${Math.round(p.heatResist*100)}%</li></ul>`;
+    return statsHtml
+  }
+
+  function partShortMeta(p) {
+    if (p.type === "tank") return (p.fuel / 1e3).toFixed(1) + "t fuel";
+    if (p.type === "engine") return (p.thrust / (EARTH_SURF_G * 1e3)).toFixed(1) + "t thrust";
+    return ((p.dryMass + (p.rawMass || 0)) / 1e3).toFixed(2) + "t";
+  }
+
+  function renderPartThumb(p, maxW) {
+    const cell = Math.min(maxW / Math.max(p.w, 2), 80 / p.h, 13);
+    const pw = p.w * cell,
+      ph = p.h * cell;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const c = document.createElement("canvas");
+    c.width = Math.ceil(pw * dpr) + 2;
+    c.height = Math.ceil(ph * dpr) + 2;
+    c.style.width = c.width / dpr + "px";
+    c.style.height = c.height / dpr + "px";
+    const x = c.getContext("2d");
+    x.setTransform(dpr, 0, 0, dpr, 1, 1);
+    drawPartShape(x, p, 0, 0, pw, ph);
+    return c
+  }
+
+  function updateSelPartInfo() {
+    const box = el("selPartInfo");
+    if (!box) return;
+    const p = PARTS[selectedPartId];
+    if (!p) {
+      box.innerHTML = "";
+      return
+    }
+    const rot = selectedRot ? ` · ↻${selectedRot}°` : "";
+    box.innerHTML = `<div class="pill"><span class="nm">${p.name}</span><span class="meta">${partShortMeta(p)}${rot}</span><button title="Part info">i</button></div>`;
+    box.querySelector("button").onclick = () => openModal(p.name, `<div class="pstats">${partInfoHtml(p)}</div>`)
+  }
+
   function buildPalette() {
     const wrap = el("palette");
-    wrap.innerHTML = "<h3>Parts</h3>";
+    const keepScroll = wrap.scrollTop;
+    wrap.innerHTML = "";
+    const sidebarW = el("partSidebar").clientWidth || 76;
+    const thumbW = Math.max(36, sidebarW - 22);
     if (tutorialActive) {
       const note = document.createElement("div");
-      note.style.cssText = "font-size:10.5px;color:var(--accent);font-weight:700;margin-bottom:8px;";
-      note.textContent = "Tutorial: parts are limited to what you need.";
+      note.className = "ed-tutnote";
+      note.textContent = "Tutorial: only the parts you need.";
       wrap.appendChild(note)
-    } else {
-      const tabs = document.createElement("div");
-      tabs.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;";
-      ["All", ...PART_CATS].forEach(c => {
+    }
+    const list = tutorialActive ? PART_LIST.filter(p => TUTORIAL_PART_IDS.includes(p.id)) : PART_LIST;
+    const cats = PART_CATS.concat(list.some(p => !PART_CATS.includes(p.cat)) ? ["Other"] : []);
+    cats.forEach(cat => {
+      const order = EDITOR_PART_CATS[cat] || [];
+      const inCat = list.filter(p => cat === "Other" ? !PART_CATS.includes(p.cat) : p.cat === cat)
+        .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+      if (!inCat.length) return;
+      const head = document.createElement("div");
+      head.className = "ed-cat";
+      head.textContent = cat;
+      wrap.appendChild(head);
+      inCat.forEach(p => {
         const b = document.createElement("button");
-        b.className = "btn small";
-        b.textContent = c;
-        b.style.fontSize = "10px";
-        b.style.padding = "4px 6px";
-        if (paletteCat === c) {
-          b.style.borderColor = "var(--accent)";
-          b.style.color = "var(--accent)"
-        }
+        b.className = "ed-thumb" + (p.id === selectedPartId ? " selected" : "");
+        b.title = p.name;
+        b.appendChild(renderPartThumb(p, thumbW));
         b.onclick = () => {
-          paletteCat = c;
+          selectedPartId = p.id;
           buildPalette()
         };
-        tabs.appendChild(b)
-      });
-      wrap.appendChild(tabs)
-    }
-    const paletteList = tutorialActive ? PART_LIST.filter(p => TUTORIAL_PART_IDS.includes(p.id)) : PART_LIST.filter(
-      p => paletteCat === "All" || p.cat === paletteCat);
-    paletteList.forEach(p => {
-      const card = document.createElement("div");
-      card.className = "part-card" + (p.id === selectedPartId ? " selected" : "");
-      let statsHtml = `${p.w}×${p.h} cells &nbsp;·&nbsp; mass ${p.dryMass+(p.rawMass||0)}`;
-      if (p.type === "pod") statsHtml +=
-        `<br>The main piece of your ship. Seperators will remove the piece of the ship with the least of these.`;
-      if (p.type === "tank") statsHtml += `<br>fuel capacity ${p.fuel}`;
-      if (p.id === "tankS") statsHtml += `<br>Small fuel for small applications.`;
-      if (p.id === "tankM") statsHtml += `<br>Medium fuel for bigger engines and medium sized missions.`;
-      if (p.id === "tankL") statsHtml += `<br>Big boy fuel for when you are getting OUT.`;
-      if (p.type === "engine" && !p.ionOnly) statsHtml +=
-        `<br>thrust ${p.thrust.toLocaleString()} &nbsp;·&nbsp; burn ${p.fuelRate}/s`;
-      if (p.type === "engine" && p.ionOnly) statsHtml +=
-        `<br>thrust ${p.thrust.toLocaleString()} &nbsp;·&nbsp; ion draw ${p.fuelRate}/s &nbsp;·&nbsp; draws only from Ion Storage`;
-      if (p.id === "engB") statsHtml += `<br>Basic engine for basic needs.`;
-      if (p.id === "engA") statsHtml += `<br>Advanced engine. It doesn't play games.`;
-      if (p.id === "engQB") statsHtml +=
-        `<br>This is if you need a fast engine that's fast. Eats fuel quick though.`;
-      if (p.id === "engQA") statsHtml += `<br>Unreasonable. Just unreasonable.`;
-      if (p.type === "chute") statsHtml += `<br>deploy in flight to boost atmospheric braking`;
-      if (p.type === "separator") statsHtml += `<br>activate in flight to split the rocket in two`;
-      if (p.type === "dock") statsHtml +=
-        `<br>yellow arrow = connecting side &nbsp;·&nbsp; press R to rotate &nbsp;·&nbsp; snaps two ships together when the arrows meet face to face`;
-      if (p.type === "rcs") statsHtml +=
-        `<br>WASD strafe thrust &nbsp;·&nbsp; thrust ${p.thrust.toLocaleString()}`;
-      if (p.type === "wheel") statsHtml += `<br>A/D drive while landed`;
-      if (p.type === "legs") statsHtml += `<br>structural landing support`;
-      if (p.type === "cone") statsHtml += `<br>reduces air drag when mounted on a tank`;
-      if (p.type === "fairing") statsHtml += `<br>reduces air drag when mounted on a tank`;
-      if (p.type === "solar") statsHtml +=
-        `<br>speeds up nearby Ion Storage charging &nbsp;·&nbsp; more panels = faster charge`;
-      if (p.type === "ionstorage") statsHtml +=
-        `<br>stores ${ION_STORAGE_CAPACITY} ion charge &nbsp;·&nbsp; recharges near stars, much faster the closer you are &nbsp;·&nbsp; needs Solar Panels to charge`;
-      if (p.type === "fuelcompressor") statsHtml +=
-        `<br>A heavy electronic beast which can cook up fuel. Not very efficient, but smaller than a fuel tank if you can wait given you have the ion power to supply it.` +
-        `<ul class="pstats-bullets"></li>` +
-        `<li>Produces 2200 fuel</li><li>-20,000 ion charge to do this</li></ul>`;
-      if (p.type === "heatshield") statsHtml +=
-        `<br>Mounts facing the oncoming airflow during reentry and shields parts stacked behind it from heat build-up. Blocks ${Math.round(p.heatBlock*100)}% of incoming heat for shielded parts.`;
-      if (p.heatShield && p.type !== "heatshield") statsHtml +=
-        `<br>Its dense housing also blocks ${Math.round(p.heatBlock*100)}% of incoming reentry heat for parts stacked behind it.`;
-      if (typeof p.heatResist === "number") statsHtml +=
-        `<ul class="pstats-bullets"><li>Heat resistance: ${Math.round(p.heatResist*100)}%</li></ul>`;
-      card.innerHTML =
-        `<div class="pname"><span class="swatch" style="background:${p.color}"></span>${p.name}</div>\n      <div class="pstats">${statsHtml}</div>`;
-      card.onclick = () => {
-        selectedPartId = p.id;
-        buildPalette()
-      };
-      wrap.appendChild(card)
-    })
+        wrap.appendChild(b)
+      })
+    });
+    wrap.scrollTop = keepScroll;
+    updateSelPartInfo()
   }
   buildPalette();
 
@@ -4951,11 +5394,16 @@
     showToast("Tutorial skipped.")
   };
 
+  function edSidebarW() {
+    const sb = el("partSidebar");
+    return sb && sb.offsetParent ? sb.offsetWidth : 0
+  }
+
   function gridOrigin(CW, CH) {
     const cellPx = BASE_CELL * gridCam.zoom;
     return {
       cellPx: cellPx,
-      ox: CW / 2 - gridCam.x * cellPx,
+      ox: edSidebarW() + (CW - edSidebarW()) / 2 - gridCam.x * cellPx,
       oy: CH / 2 - gridCam.y * cellPx
     }
   }
@@ -5296,6 +5744,7 @@
       }
     }
     selectedRot = (selectedRot + 90) % 360;
+    updateSelPartInfo();
     drawGrid()
   });
   gridCanvas.addEventListener("wheel", e => {
@@ -5304,12 +5753,13 @@
     const mx = e.clientX - rect.left,
       my = e.clientY - rect.top;
     const beforeCellPx = BASE_CELL * gridCam.zoom;
-    const gx = gridCam.x + (mx - rect.width / 2) / beforeCellPx;
+    const gcx = edSidebarW() + (rect.width - edSidebarW()) / 2;
+    const gx = gridCam.x + (mx - gcx) / beforeCellPx;
     const gy = gridCam.y + (my - rect.height / 2) / beforeCellPx;
     const factor = e.deltaY > 0 ? .8695652173913043 : 1.15;
     gridCam.zoom = Math.max(GRID_MIN_ZOOM, Math.min(GRID_MAX_ZOOM, gridCam.zoom * factor));
     const afterCellPx = BASE_CELL * gridCam.zoom;
-    gridCam.x = gx - (mx - rect.width / 2) / afterCellPx;
+    gridCam.x = gx - (mx - gcx) / afterCellPx;
     gridCam.y = gy - (my - rect.height / 2) / afterCellPx;
     clampGridCam();
     drawGrid()
@@ -5350,8 +5800,18 @@
       w: CW,
       h: CH
     } = fitCanvasToDisplay(gridCanvas, gctx);
-    if (!gridCam.inited) {
-      const fitZoom = Math.min(CW * .82 / (COLS * BASE_CELL), CH * .82 / (ROWS * BASE_CELL));
+    if (!gridCam.inited && CW > 80 && CH > 80) {
+      const fitZoom = Math.min((CW - edSidebarW()) * .9 / (COLS * BASE_CELL), CH * .9 / (30 * BASE_CELL));
+      if (placedParts.length) {
+        let r0 = Infinity,
+          r1 = -Infinity;
+        placedParts.forEach(pp => {
+          const fp = placedFootprint(pp);
+          r0 = Math.min(r0, fp.row);
+          r1 = Math.max(r1, fp.row + fp.h)
+        });
+        gridCam.y = (r0 + r1) / 2
+      }
       gridCam.zoom = Math.max(GRID_MIN_ZOOM, Math.min(GRID_MAX_ZOOM, fitZoom));
       gridCam.inited = true
     }
@@ -5360,36 +5820,49 @@
       ox: ox,
       oy: oy
     } = gridOrigin(CW, CH);
-    gctx.fillStyle = "#141414";
+    gctx.fillStyle = "#2f63a8";
     gctx.fillRect(0, 0, CW, CH);
     const gx0 = Math.max(0, ox),
       gx1 = Math.min(CW, ox + COLS * cellPx);
     const gy0 = Math.max(0, oy),
       gy1 = Math.min(CH, oy + ROWS * cellPx);
-    gctx.strokeStyle = "rgba(255,255,255,0.06)";
-    gctx.lineWidth = 1;
-    for (let c = 0; c <= COLS; c++) {
-      const sx = ox + c * cellPx;
-      if (sx < -2 || sx > CW + 2) continue;
+    const drawLines = (step, style, X0, X1, Y0, Y1) => {
+      gctx.strokeStyle = style;
+      gctx.lineWidth = 1;
       gctx.beginPath();
-      gctx.moveTo(sx + .5, gy0);
-      gctx.lineTo(sx + .5, gy1);
+      const c0 = Math.ceil((X0 - ox) / cellPx / step) * step,
+        r0 = Math.ceil((Y0 - oy) / cellPx / step) * step;
+      for (let c = c0; ox + c * cellPx <= X1 + .01; c += step) {
+        const sx = Math.round(ox + c * cellPx) + .5;
+        gctx.moveTo(sx, Y0);
+        gctx.lineTo(sx, Y1)
+      }
+      for (let r = r0; oy + r * cellPx <= Y1 + .01; r += step) {
+        const sy = Math.round(oy + r * cellPx) + .5;
+        gctx.moveTo(X0, sy);
+        gctx.lineTo(X1, sy)
+      }
       gctx.stroke()
+    };
+    if (cellPx >= 6) drawLines(1, "rgba(255,255,255,0.05)", 0, CW, 0, CH);
+    drawLines(4, "rgba(255,255,255,0.10)", 0, CW, 0, CH);
+    if (gx1 > gx0 && gy1 > gy0) {
+      const bgGrad = gctx.createLinearGradient(0, gy0, 0, gy1);
+      bgGrad.addColorStop(0, "#4682d2");
+      bgGrad.addColorStop(1, "#3a74c2");
+      gctx.fillStyle = bgGrad;
+      gctx.fillRect(gx0, gy0, gx1 - gx0, gy1 - gy0)
     }
-    for (let r = 0; r <= ROWS; r++) {
-      const sy = oy + r * cellPx;
-      if (sy < -2 || sy > CH + 2) continue;
-      gctx.beginPath();
-      gctx.moveTo(gx0, sy + .5);
-      gctx.lineTo(gx1, sy + .5);
-      gctx.stroke()
+    if (gx1 > gx0 && gy1 > gy0) {
+      if (cellPx >= 6) drawLines(1, "rgba(255,255,255,0.10)", gx0, gx1, gy0, gy1);
+      drawLines(4, "rgba(255,255,255,0.22)", gx0, gx1, gy0, gy1)
     }
-    gctx.strokeStyle = "rgba(255,255,255,0.22)";
-    gctx.lineWidth = 1;
-    gctx.strokeRect(ox + .5, oy + .5, COLS * cellPx - 1, ROWS * cellPx - 1);
-    gctx.strokeStyle = "rgba(255,69,0,0.4)";
-    gctx.setLineDash([5, 5]);
-    const midX = ox + COLS / 2 * cellPx;
+    gctx.strokeStyle = "rgba(255,255,255,0.55)";
+    gctx.lineWidth = 1.5;
+    gctx.strokeRect(ox + .75, oy + .75, COLS * cellPx - 1.5, ROWS * cellPx - 1.5);
+    gctx.strokeStyle = "rgba(255,255,255,0.35)";
+    gctx.setLineDash([6, 6]);
+    const midX = Math.round(ox + COLS / 2 * cellPx) + .5;
     gctx.beginPath();
     gctx.moveTo(midX, oy);
     gctx.lineTo(midX, oy + ROWS * cellPx);
@@ -5478,6 +5951,222 @@
     }
   }
   drawGrid();
+
+  // ---------- Editor: undo history ----------
+  let buildHistory = [];
+  let lastBuildSnap = null;
+  let buildHistoryMuted = false;
+  const buildSnap = () => JSON.stringify(placedParts.map(pp => [pp.id, pp.col, pp.row, pp.rot || 0]));
+
+  function syncUndoBtn() {
+    const b = el("undoBtn");
+    if (b) b.disabled = !buildHistory.length
+  }
+
+  function recordBuildHistory() {
+    const cur = buildSnap();
+    if (lastBuildSnap !== null && cur !== lastBuildSnap && !buildHistoryMuted) {
+      buildHistory.push(lastBuildSnap);
+      if (buildHistory.length > 200) buildHistory.shift()
+    }
+    lastBuildSnap = cur;
+    syncUndoBtn()
+  }
+
+  function undoBuild() {
+    if (!buildHistory.length) return;
+    const prev = JSON.parse(buildHistory.pop());
+    placedParts = prev.map(a => ({
+      id: a[0],
+      col: a[1],
+      row: a[2],
+      uid: partUidCounter++,
+      rot: a[3]
+    }));
+    buildHistoryMuted = true;
+    updateStats();
+    buildHistoryMuted = false;
+    drawGrid()
+  }
+  el("undoBtn").onclick = undoBuild;
+  window.addEventListener("keydown", e => {
+    if (mode !== "build" || !el("buildScreen").classList.contains("active")) return;
+    const tag = document.activeElement && document.activeElement.tagName || "";
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      undoBuild()
+    }
+  });
+
+  // ---------- Editor: rotate button, menu drawer ----------
+  el("rotateBtn").onclick = () => {
+    selectedRot = (selectedRot + 90) % 360;
+    updateSelPartInfo();
+    showToast("Rotation: " + selectedRot + "°");
+    drawGrid()
+  };
+  const setBuildDrawer = open => el("buildScreen").classList.toggle("drawer-open", open);
+  el("buildMenuBtn").onclick = () => setBuildDrawer(true);
+  el("buildDrawerClose").onclick = () => setBuildDrawer(false);
+  el("buildDrawerScrim").onclick = () => setBuildDrawer(false);
+  el("buildMainMenuBtn").onclick = () => {
+    setBuildDrawer(false);
+    el("menuBtn").click()
+  };
+
+  // ---------- Editor: touch controls (tap place, long-press delete, drag pan, pinch zoom) ----------
+  let edTouch = null;
+
+  function edCellAt(clientX, clientY, centred) {
+    const cell = cellFromEvent({
+      clientX: clientX,
+      clientY: clientY
+    });
+    if (centred) {
+      const eff = effDims(selectedPartId, selectedRot);
+      cell.col -= Math.floor(eff.w / 2);
+      cell.row -= Math.floor(eff.h / 2)
+    }
+    return cell
+  }
+
+  function edPinchInfo(t0, t1) {
+    const rect = gridCanvas.getBoundingClientRect();
+    const mx = (t0.clientX + t1.clientX) / 2 - rect.left,
+      my = (t0.clientY + t1.clientY) / 2 - rect.top;
+    return {
+      mx: mx,
+      my: my,
+      dist: Math.max(10, Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY)),
+      gcx: edSidebarW() + (rect.width - edSidebarW()) / 2,
+      gcy: rect.height / 2
+    }
+  }
+  gridCanvas.addEventListener("touchstart", e => {
+    if (mode !== "build") return;
+    e.preventDefault();
+    if (edTouch && edTouch.timer) clearTimeout(edTouch.timer);
+    if (e.touches.length >= 2) {
+      const pi = edPinchInfo(e.touches[0], e.touches[1]);
+      const cellPx = BASE_CELL * gridCam.zoom;
+      edTouch = {
+        pinch: true,
+        dist0: pi.dist,
+        zoom0: gridCam.zoom,
+        wx: gridCam.x + (pi.mx - pi.gcx) / cellPx,
+        wy: gridCam.y + (pi.my - pi.gcy) / cellPx
+      };
+      hoverCell = null;
+      drawGrid();
+      return
+    }
+    const t = e.touches[0];
+    edTouch = {
+      pinch: false,
+      x0: t.clientX,
+      y0: t.clientY,
+      camX: gridCam.x,
+      camY: gridCam.y,
+      moved: false,
+      done: false,
+      visited: new Set()
+    };
+    const cell = edCellAt(t.clientX, t.clientY, true);
+    hoverCell = cell;
+    if (dragPlaceMode) {
+      edTouch.visited.add(cell.col + "," + cell.row);
+      attemptPlace(cell.col, cell.row)
+    } else {
+      const raw = edCellAt(t.clientX, t.clientY, false);
+      edTouch.timer = setTimeout(() => {
+        if (!edTouch || edTouch.moved || edTouch.pinch) return;
+        edTouch.done = true;
+        hoverCell = null;
+        if (attemptDelete(raw.col, raw.row) && navigator.vibrate) navigator.vibrate(25);
+        drawGrid()
+      }, 450)
+    }
+    drawGrid()
+  }, {
+    passive: false
+  });
+  gridCanvas.addEventListener("touchmove", e => {
+    if (!edTouch) return;
+    e.preventDefault();
+    if (edTouch.pinch) {
+      if (e.touches.length < 2) return;
+      const pi = edPinchInfo(e.touches[0], e.touches[1]);
+      gridCam.zoom = Math.max(GRID_MIN_ZOOM, Math.min(GRID_MAX_ZOOM, edTouch.zoom0 * pi.dist / edTouch.dist0));
+      const cellPx = BASE_CELL * gridCam.zoom;
+      gridCam.x = edTouch.wx - (pi.mx - pi.gcx) / cellPx;
+      gridCam.y = edTouch.wy - (pi.my - pi.gcy) / cellPx;
+      clampGridCam();
+      drawGrid();
+      return
+    }
+    const t = e.touches[0];
+    const dx = t.clientX - edTouch.x0,
+      dy = t.clientY - edTouch.y0;
+    if (!edTouch.moved && Math.hypot(dx, dy) > 8) {
+      edTouch.moved = true;
+      if (edTouch.timer) clearTimeout(edTouch.timer)
+    }
+    if (dragPlaceMode) {
+      const cell = edCellAt(t.clientX, t.clientY, true);
+      hoverCell = cell;
+      const key = cell.col + "," + cell.row;
+      if (!edTouch.visited.has(key)) {
+        edTouch.visited.add(key);
+        attemptPlace(cell.col, cell.row)
+      }
+      drawGrid();
+      return
+    }
+    if (edTouch.moved) {
+      hoverCell = null;
+      const cellPx = BASE_CELL * gridCam.zoom;
+      gridCam.x = edTouch.camX - dx / cellPx;
+      gridCam.y = edTouch.camY - dy / cellPx;
+      clampGridCam();
+      drawGrid()
+    }
+  }, {
+    passive: false
+  });
+  const edTouchEnd = e => {
+    if (!edTouch) return;
+    e.preventDefault();
+    if (edTouch.timer) clearTimeout(edTouch.timer);
+    if (!edTouch.pinch && !edTouch.moved && !edTouch.done && !dragPlaceMode && e.type === "touchend") {
+      const t = e.changedTouches[0];
+      const cell = edCellAt(t.clientX, t.clientY, true);
+      attemptPlace(cell.col, cell.row)
+    }
+    if (e.touches.length === 0) {
+      edTouch = null;
+      hoverCell = null
+    } else if (edTouch.pinch && e.touches.length === 1) {
+      const t = e.touches[0];
+      edTouch = {
+        pinch: false,
+        x0: t.clientX,
+        y0: t.clientY,
+        camX: gridCam.x,
+        camY: gridCam.y,
+        moved: true,
+        done: true,
+        visited: new Set()
+      }
+    }
+    drawGrid()
+  };
+  gridCanvas.addEventListener("touchend", edTouchEnd, {
+    passive: false
+  });
+  gridCanvas.addEventListener("touchcancel", edTouchEnd, {
+    passive: false
+  });
 
   function statsFromParts(parts) {
     let dryMass = 0,
@@ -5819,6 +6508,11 @@
     el("s-thrust").textContent = s.thrust.toLocaleString();
     el("s-twr").textContent = s.twr.toFixed(2);
     el("s-dv").textContent = Math.round(s.dv).toLocaleString() + " u/s";
+    const fmtT = v => (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)) + "t";
+    el("r-mass").textContent = fmtT(s.wetMass / 1e3);
+    el("r-thrust").textContent = fmtT(s.thrust / (EARTH_SURF_G * 1e3));
+    el("r-twr").textContent = s.twr.toFixed(2);
+    recordBuildHistory();
     let warn = "";
     if (s.pods === 0) warn = "Needs a Command Pod.";
     else if (s.engines === 0) warn = "Needs at least one Engine.";
@@ -6346,6 +7040,12 @@
   function showScreen(name) {
     ["menuScreen", "buildScreen", "flightScreen"].forEach(id => el(id).classList.remove("active"));
     el(name).classList.add("active");
+    document.body.classList.toggle("in-build", name === "buildScreen");
+    el("buildScreen").classList.remove("drawer-open");
+    if (name === "buildScreen") requestAnimationFrame(() => {
+      buildPalette();
+      drawGrid()
+    });
     if (name !== "flightScreen" && typeof procSpawnToolVisible !== "undefined" && procSpawnToolVisible)
       toggleProcSpawnTool()
   }
