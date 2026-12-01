@@ -397,8 +397,102 @@
     max-width:70%;text-align:center;
   }
 
+  /* ---------- Flight + map view ---------- */
+  body.in-flight header{display:none;}
+  #flightScreen{--fl-btn:rgba(34,58,104,0.62);--fl-btn-hi:rgba(52,82,138,0.78);--fl-btn-on:rgba(255,176,46,0.9);--fl-track:rgba(34,58,104,0.5);--fl-fill:rgba(236,240,246,0.92);overflow:hidden;}
+  #flightScreen.map-mode{--fl-btn:rgba(34,34,36,0.92);--fl-btn-hi:rgba(58,58,62,0.95);--fl-track:rgba(40,40,42,0.92);}
+  #flightCanvas{touch-action:none;cursor:default;}
+  #flightScreen.map-mode #flightCanvas{cursor:grab;}
+  #flightScreen.map-mode.panning #flightCanvas{cursor:grabbing;}
+  .fl-ui{position:absolute;inset:0;z-index:2;pointer-events:none;font-family:var(--font-body);color:#fff;
+    --fl-top:calc(14px + env(safe-area-inset-top));--fl-side:calc(12px + env(safe-area-inset-left));--fl-side-r:calc(12px + env(safe-area-inset-right));--fl-bot:calc(14px + env(safe-area-inset-bottom));}
+  .fl-ui>*{position:absolute;}
+  .fl-ui button,.fl-thr-bar{pointer-events:auto;}
+  .fl-btn{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none;
+    background:var(--fl-btn);border:none;border-radius:7px;color:#fff;font:700 19px/1 var(--font-body);
+    height:46px;min-width:46px;padding:0 16px;display:flex;align-items:center;justify-content:center;cursor:pointer;
+    text-shadow:0 1px 1px rgba(0,0,0,0.25);transition:background .12s ease;}
+  .fl-btn svg{display:block;filter:drop-shadow(0 1px 0 rgba(0,0,0,0.2));}
+  .fl-btn:hover{background:var(--fl-btn-hi);}
+  .fl-btn:active,.fl-btn.held{background:var(--fl-btn-hi);transform:translateY(1px);}
+  .fl-btn.on{background:var(--fl-btn-on);color:#2b1a00;text-shadow:none;}
+  .fl-btn:disabled{opacity:.45;cursor:default;}
+  .fl-sq{width:56px;padding:0;}
+  .fl-small{height:40px;min-width:54px;padding:0 10px;font-size:17px;}
+  .fl-big{width:76px;height:64px;padding:0;}
+  .fl-tl{top:var(--fl-top);left:var(--fl-side);display:flex;gap:10px;}
+  .fl-tr{top:var(--fl-top);right:var(--fl-side-r);display:flex;gap:10px;}
+  .fl-warp{width:64px;padding:0;}
+  .fl-status{top:calc(var(--fl-top) + 60px);left:var(--fl-side);max-width:46%;font-size:16px;font-weight:700;line-height:1.3;
+    text-shadow:0 1px 2px rgba(0,0,0,0.45);white-space:pre-line;}
+  .fl-status .crash{color:#ffb4a8;}
+  .fl-warplabel{top:calc(var(--fl-top) + 64px);left:50%;transform:translateX(-50%);font-size:15px;font-weight:700;
+    text-shadow:0 1px 2px rgba(0,0,0,0.5);white-space:nowrap;}
+  .fl-readout{top:calc(var(--fl-top) + 60px);right:var(--fl-side-r);text-align:right;font-size:16px;font-weight:700;line-height:1.22;
+    text-shadow:0 1px 2px rgba(0,0,0,0.45);}
+  .fl-ro-val{margin-bottom:6px;font-variant-numeric:tabular-nums;}
+  .fl-throttle{right:var(--fl-side-r);bottom:calc(var(--fl-bot) + 110px);display:flex;flex-direction:column;align-items:center;gap:10px;width:58px;}
+  .fl-throttle .fl-btn{width:58px;}
+  .fl-thr-bar{width:32px;height:min(36vh,260px);background:var(--fl-track);border-radius:3px;position:relative;overflow:hidden;cursor:ns-resize;touch-action:none;}
+  .fl-thr-fill{position:absolute;left:0;right:0;bottom:0;background:var(--fl-fill);}
+  .fl-br{right:var(--fl-side-r);bottom:var(--fl-bot);display:flex;flex-direction:column;align-items:flex-end;gap:10px;}
+  .fl-br .fl-btn{width:58px;}
+  .fl-func span{display:inline-flex;align-items:center;justify-content:center;width:17px;height:22px;margin:0 1px;background:#f2f2f2;color:#222;border-radius:3px;font-size:14px;text-shadow:none;}
+  .fl-funcpop{right:calc(var(--fl-side-r) + 70px);bottom:var(--fl-bot);width:210px;max-height:50vh;overflow-y:auto;display:none;pointer-events:auto;
+    background:var(--fl-btn);border-radius:8px;padding:10px;font-size:12px;}
+  .fl-funcpop.open{display:block;}
+  .fl-funcpop h3{margin:0 0 6px;font-size:13px;}
+  .fl-funcpop .stage-row span{font-size:12px;}
+  .fl-funcpop .btn{background:rgba(255,255,255,0.14);border:none;color:#fff;border-radius:5px;}
+  .fl-funcpop .btn.danger{background:rgba(220,70,60,0.75);}
+  .fl-empty{opacity:.8;}
+  .fl-rotate{left:50%;bottom:var(--fl-bot);transform:translateX(-50%);display:flex;flex-direction:column;gap:10px;align-items:center;}
+  .fl-rotate>div{display:flex;gap:10px;}
+  .fl-rcs,.fl-rcsonly{display:none !important;}
+  .fl-ui.has-rcs .fl-rcs,.fl-ui.has-rcs .fl-rcsonly{display:flex !important;}
+  .fl-fuel{left:var(--fl-side);bottom:var(--fl-bot);font-size:16px;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,0.45);}
+  .fl-fuel-bar{margin-top:6px;width:100px;height:14px;background:var(--fl-track);border-radius:2px;overflow:hidden;}
+  .fl-fuel-fill{height:100%;width:100%;background:var(--fl-fill);}
+  .fl-drawer-scrim{position:absolute;inset:0;background:rgba(0,0,0,0.35);z-index:8;display:none;}
+  .fl-drawer{position:absolute;top:0;bottom:0;left:0;width:min(330px,88vw);z-index:9;background:var(--bg);color:var(--primary);
+    border-right:1px solid var(--primary);overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
+    transform:translateX(-102%);transition:transform .18s ease;display:flex;flex-direction:column;gap:12px;}
+  #flightScreen.drawer-open .fl-drawer{transform:none;}
+  #flightScreen.drawer-open .fl-drawer-scrim{display:block;}
+  .fl-drawer .float-panel{position:static;width:auto !important;transform:none;max-width:none;box-shadow:none;top:auto !important;left:auto;right:auto;bottom:auto;}
+  .fl-drawer .float-ships{max-height:none;}
+  .fl-drawer>*{flex-shrink:0;}
+  .fl-drawer #controls-bar{position:static;transform:none;max-width:none;flex-direction:column;align-items:stretch;gap:10px;}
+  .fl-drawer #engineToggle{display:none;}
+  .fl-drawer .warp-grid{grid-template-columns:repeat(4,1fr);}
+  .fl-lockrow{padding:6px 2px;font-size:12.5px;}
+  #shipCtxMenu,#planetCtxMenu{background:rgba(28,28,30,0.95);border:none;border-radius:8px;color:#fff;box-shadow:0 4px 18px rgba(0,0,0,0.4);}
+  #shipCtxMenu h3,#planetCtxMenu h3{color:#fff;border-bottom-color:rgba(255,255,255,0.15);}
+  #planetCtxInfo{color:#bbb !important;}
+  #shipCtxMenu .btn,#planetCtxMenu .btn{background:rgba(255,255,255,0.12);border:none;color:#fff;border-radius:5px;}
+  #shipCtxMenu .btn:hover,#planetCtxMenu .btn:hover{background:rgba(255,255,255,0.22);}
+  #shipCtxMenu .btn.primary,#planetCtxMenu .btn.primary{background:#3b78c8;}
+  #shipCtxMenu .btn.danger:hover{background:rgba(220,70,60,0.8);}
+  @media (max-width:520px){
+    .fl-btn{height:40px;min-width:40px;font-size:17px;padding:0 12px;}
+    .fl-sq{width:48px;padding:0;}
+    .fl-warp{width:54px;}
+    .fl-big{width:62px;height:54px;}
+    .fl-status,.fl-readout,.fl-fuel{font-size:14px;}
+    .fl-status{top:calc(var(--fl-top) + 52px);}
+    .fl-readout{top:calc(var(--fl-top) + 52px);}
+    .fl-fuel-bar{width:80px;}
+    .fl-tl,.fl-tr{gap:8px;}
+  }
+  @media (max-height:560px){
+    .fl-thr-bar{height:22vh;}
+    .fl-throttle{bottom:calc(var(--fl-bot) + 100px);}
+  }
+
   /* ---------- Rocket editor (build screen) ---------- */
   body.in-build header{display:none;}
+  body.in-flight #toastMsg{top:calc(72px + env(safe-area-inset-top));}
+  body.in-flight #tutorialBanner{top:calc(72px + env(safe-area-inset-top));}
   body.in-build #toastMsg{top:calc(58px + env(safe-area-inset-top));}
   body.in-build #tutorialBanner{top:calc(58px + env(safe-area-inset-top));}
   #buildScreen{--ed-blue:#3b78c8;--ed-panel:rgba(22,52,104,0.82);--ed-panel-hi:rgba(255,255,255,0.16);--ed-sel:#ffb02e;}
@@ -689,6 +783,65 @@
     <div class="screen" id="flightScreen">
       <canvas id="flightCanvas"></canvas>
 
+      <div class="fl-ui" id="flUI">
+        <div class="fl-tl">
+          <button class="fl-btn fl-sq" id="flMenuBtn" title="Menu (Esc)"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+          <button class="fl-btn" id="flMapBtn" title="Toggle map (M)">Map</button>
+          <button class="fl-btn fl-sq" id="flCamLockBtn" title="Lock camera to craft rotation (C)"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="3" y="7" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.5 7 10 4h4l1.5 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.4" fill="currentColor"/></svg></button>
+        </div>
+        <div class="fl-status" id="flStatus"></div>
+        <div class="fl-tr">
+          <button class="fl-btn fl-warp" id="flWarpDown" title="Slower time warp (G)"><svg viewBox="0 0 28 20" width="30" height="22"><path d="M13 2 3 10l10 8zM25 2 15 10l10 8z" fill="currentColor"/></svg></button>
+          <button class="fl-btn fl-warp" id="flWarpUp" title="Faster time warp (T)"><svg viewBox="0 0 28 20" width="30" height="22"><path d="M3 2l10 8-10 8zM15 2l10 8-10 8z" fill="currentColor"/></svg></button>
+        </div>
+        <div class="fl-warplabel" id="flWarpLabel"></div>
+        <div class="fl-readout">
+          <div class="fl-ro-label" id="flAltLabel">Height:</div><div class="fl-ro-val" id="flAlt">-</div>
+          <div class="fl-ro-label">Velocity:</div><div class="fl-ro-val" id="flVel">-</div>
+        </div>
+        <div class="fl-throttle">
+          <button class="fl-btn fl-small" id="flEngBtn" title="Engine on/off (Space)">Off</button>
+          <button class="fl-btn fl-small" id="flThrPct" title="Tap to switch between 0% and 100%">100%</button>
+          <div class="fl-thr-bar" id="flThrBar" title="Drag to set throttle"><div class="fl-thr-fill" id="flThrFill"></div></div>
+        </div>
+        <div class="fl-br">
+          <button id="chuteToggle" class="fl-btn fl-small" style="display:none;" title="Parachute">Chute</button>
+          <button class="fl-btn fl-small fl-stage" id="flStageBtn" title="Activate next stage"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M6 4l13 8-13 8z" fill="currentColor"/></svg></button>
+          <button class="fl-btn fl-small fl-func" id="flFuncBtn" title="Part functions"><span>1</span><span>2</span></button>
+        </div>
+        <div class="fl-funcpop" id="flFuncPop">
+      <div class="fl-panel" id="stagingPanel">
+        <h3 id="stagingTitle">Functions</h3>
+        <div id="stagingList"></div>
+      </div>
+          <div class="fl-empty" id="flFuncEmpty">No functions on this craft.</div>
+        </div>
+        <div class="fl-rotate" id="flRotate">
+          <div class="fl-rcs" id="flRcsRow">
+            <button class="fl-btn fl-big" data-hold="a" title="RCS left (A)"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M18 3 5 12l13 9z" fill="currentColor"/></svg></button>
+            <button class="fl-btn fl-big" data-hold="w" title="RCS forward (W)"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M3 18 12 5l9 13z" fill="currentColor"/></svg></button>
+            <button class="fl-btn fl-big" data-hold="d" title="RCS right (D)"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M6 3l13 9-13 9z" fill="currentColor"/></svg></button>
+          </div>
+          <div class="fl-rot">
+            <button class="fl-btn fl-big" data-hold="arrowleft" title="Rotate left (Q / Left)"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M18 3 5 12l13 9z" fill="currentColor"/></svg></button>
+            <button class="fl-btn fl-big fl-rcsonly" data-hold="s" title="RCS back (S)"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M3 6l9 13 9-13z" fill="currentColor"/></svg></button>
+            <button class="fl-btn fl-big" data-hold="arrowright" title="Rotate right (E / Right)"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M6 3l13 9-13 9z" fill="currentColor"/></svg></button>
+          </div>
+        </div>
+        <div class="fl-fuel">
+          <div class="fl-fuel-label" id="flFuelLabel">Liquid fuel:</div>
+          <div class="fl-fuel-bar"><div class="fl-fuel-fill" id="flFuelFill"></div></div>
+        </div>
+      </div>
+
+      <div class="fl-drawer-scrim" id="flDrawerScrim"></div>
+      <div class="fl-drawer" id="flDrawer">
+        <div class="ed-drawer-head"><span>Menu</span><button class="icon-btn" id="flDrawerClose" title="Close">&#10005;</button></div>
+        <div class="ed-drawer-actions">
+          <button class="btn" id="flBackBuildBtn">&#8592; Back to build</button>
+          <button class="btn" id="flMainMenuBtn">&#8962; Main menu</button>
+          <label class="cheat-row fl-lockrow"><input type="checkbox" id="flCamLockChk"> Lock camera to craft rotation</label>
+        </div>
       <div class="float-panel float-hud" id="hud">
         <h3>Telemetry</h3>
         <div class="hline"><span>Speed</span><b id="h-speed">0.0 u/s</b></div>
@@ -707,26 +860,25 @@
           <div class="hline"><span>Set Warp (×)</span><input class="te-input" type="number" id="te-warp"></div>
         </div>
       </div>
-
-      <div class="float-panel float-staging" id="stagingPanel" style="display:none;">
-        <h3 id="stagingTitle">Functions</h3>
-        <div id="stagingList"></div>
-      </div>
-
       <div class="float-panel float-ships" id="shipList" style="display:none;"><h3>Ships</h3></div>
-
-      <div class="float-panel float-zoompresets" id="zoomPresets">
-        <button class="zbtn" data-z="0.4">Ship view</button>
-        <button class="zbtn" data-z="3000000">Orbit view</button>
-        <button class="zbtn" data-z="80000000">System view</button>
-        <button class="zbtn" id="camFreeBtn" title="Toggle free camera (F)">Free cam</button>
-      </div>
-
       <div class="float-panel float-fuel" id="fuelPanel" style="display:none;">
         <h3>Fuel Tanks</h3>
         <div id="fuelList"></div>
       </div>
-
+      <div class="float-panel" id="controls-bar">
+        <div class="ctl-group"><button id="engineToggle" disabled>ENGINE: OFF</button></div>
+        <div class="ctl-group">
+          <span class="ctl-label">Throttle</span>
+          <input type="range" id="throttleSlider" min="0" max="100" value="100">
+        </div>
+        <div class="ctl-group"><span class="ctl-label">Rotate ◄ Q/E ► · RCS W/A/S/D · Map M · Cam lock C</span></div>
+        <div class="ctl-group" id="warpGroup"><span class="ctl-label">Warp</span></div>
+        <div class="ctl-group" id="customWarpGroup">
+          <span class="ctl-label">Custom</span>
+          <input type="number" id="customWarpInput" class="te-input" min="0" step="1" placeholder="e.g. 5000000" style="width:96px;">
+          <button class="btn small" id="customWarpBtn">Set</button>
+        </div>
+      </div>
       <div class="float-panel float-cheats" id="cheatsPanel">
         <h3>Cheats <span class="cheat-tag">dev</span></h3>
         <div class="cheats-grid">
@@ -737,10 +889,6 @@
           <div class="cheat-row">
             <input type="checkbox" id="cheatMousePull">
             <label for="cheatMousePull">Mouse Pull (hold click)</label>
-          </div>
-          <div class="cheat-row">
-            <input type="checkbox" id="cheatCamRotate" checked>
-            <label for="cheatCamRotate">Rotate Cam with Ship</label>
           </div>
           <div class="cheat-row">
             <input type="checkbox" id="cheatSaveState">
@@ -766,11 +914,19 @@
           </div>
         </div>
       </div>
+      </div>
+
+
+
+
+
+
 
       <div class="float-panel" id="planetCtxMenu" style="display:none;">
         <h3 id="planetCtxName">Planet</h3>
         <div id="planetCtxInfo" style="font-size:10.5px;color:#555;margin-bottom:4px;"></div>
-        <button class="btn small primary" id="planetCtxNavBtn">Navigate here</button>
+        <button class="btn small primary" id="planetCtxTrackBtn">Track</button>
+        <button class="btn small" id="planetCtxNavBtn">Navigate here</button>
         <button class="btn small" id="planetCtxCloseBtn">Close</button>
       </div>
 
@@ -778,25 +934,11 @@
 
       <div class="float-panel" id="shipCtxMenu" style="display:none;">
         <h3 id="ctxShipName">Ship</h3>
+        <button class="btn small primary" id="ctxTrackBtn">Track</button>
         <button class="btn small" id="ctxSwitchBtn">Switch to this ship</button>
         <button class="btn small danger" id="ctxDeleteBtn">Delete ship</button>
       </div>
 
-      <div class="float-panel" id="controls-bar">
-        <div class="ctl-group"><button id="engineToggle" disabled>ENGINE: OFF</button></div>
-        <div class="ctl-group"><button id="chuteToggle" style="display:none;">CHUTE: STOWED</button></div>
-        <div class="ctl-group">
-          <span class="ctl-label">Throttle</span>
-          <input type="range" id="throttleSlider" min="0" max="100" value="100">
-        </div>
-        <div class="ctl-group"><span class="ctl-label">Rotate ◄ A/D ►</span></div>
-        <div class="ctl-group" id="warpGroup"><span class="ctl-label">Warp</span></div>
-        <div class="ctl-group" id="customWarpGroup">
-          <span class="ctl-label">Custom</span>
-          <input type="number" id="customWarpInput" class="te-input" min="0" step="1" placeholder="e.g. 5000000" style="width:96px;">
-          <button class="btn small" id="customWarpBtn">Set</button>
-        </div>
-      </div>
     </div>
   </div>
 </div>
@@ -872,7 +1014,8 @@
         cheatsEnabled: cheatsEnabled,
         totalPlaySeconds: totalPlaySeconds,
         devUnlocked: devUnlocked,
-        procSystemLimit: PROC_MAX_SYSTEMS
+        procSystemLimit: PROC_MAX_SYSTEMS,
+        camLockCraft: camLockCraft
       }))
     } catch (err) {}
   }
@@ -885,6 +1028,7 @@
     el("cheatsToggleRow").style.display = devUnlocked || totalPlaySeconds >= 600 ? "flex" : "none"
   }
   const _savedSettings = loadSettings();
+  let camLockCraft = !!_savedSettings.camLockCraft;
   if (_savedSettings.darkMode) document.body.classList.add("dark-mode");
   el("darkModeBtn").textContent = document.body.classList.contains("dark-mode") ? "☀️ Light Mode" : "🌙 Dark Mode";
   cheatsEnabled = !!_savedSettings.cheatsEnabled;
@@ -5116,7 +5260,6 @@
   const cheats = {
     infiniteFuel: false,
     mousePull: false,
-    camRotate: true,
     navBeacon: false,
     typeEdit: false,
     indestructible: false,
@@ -6550,6 +6693,18 @@
     metersPerPixel: .5,
     angle: 0
   };
+  // Flight view and map view keep their own zoom; the map can also track a ship or body.
+  let mapMode = false;
+  let mapTrack = null;
+  let flightZoomSaved = .5;
+  let mapZoomSaved = 0;
+  let flightCamAngle = 0;
+  let camAngleMode = "";
+  let camAngleSettled = false;
+  let camSnapNext = true;
+  const FLIGHT_MIN_MPP = .02;
+  const FLIGHT_MAX_MPP = 60;
+  const MAP_MIN_MPP = 2;
 
   function activeShip() {
     return activeShipIdx >= 0 && ships[activeShipIdx] ? ships[activeShipIdx] : null
@@ -7014,7 +7169,7 @@
     activeShipIdx = ships.length - 1;
     camera.x = ship.pos.x;
     camera.y = ship.pos.y;
-    camera.metersPerPixel = .5;
+    camera.metersPerPixel = .3;
     camera.angle = 0;
     showScreen("flightScreen");
     el("toBuildBtn").style.display = "inline-block";
@@ -7041,7 +7196,11 @@
     ["menuScreen", "buildScreen", "flightScreen"].forEach(id => el(id).classList.remove("active"));
     el(name).classList.add("active");
     document.body.classList.toggle("in-build", name === "buildScreen");
+    document.body.classList.toggle("in-flight", name === "flightScreen");
     el("buildScreen").classList.remove("drawer-open");
+    el("flightScreen").classList.remove("drawer-open");
+    if (name !== "flightScreen" && mapMode) setMapMode(false);
+    if (name === "flightScreen") camSnapNext = true;
     if (name === "buildScreen") requestAnimationFrame(() => {
       buildPalette();
       drawGrid()
@@ -8040,10 +8199,6 @@
   el("cheatMousePull").onchange = e => {
     cheats.mousePull = e.target.checked
   };
-  el("cheatCamRotate").onchange = e => {
-    cheats.camRotate = e.target.checked;
-    if (!e.target.checked) camera.angle = 0
-  };
   el("cheatNavBeacon").onchange = e => {
     cheats.navBeacon = e.target.checked;
     if (!e.target.checked) {
@@ -8070,7 +8225,6 @@
   };
   el("cheatInfiniteFuel").checked = cheats.infiniteFuel;
   el("cheatMousePull").checked = cheats.mousePull;
-  el("cheatCamRotate").checked = cheats.camRotate;
   el("cheatNavBeacon").checked = cheats.navBeacon;
   el("cheatTypeEdit").checked = cheats.typeEdit;
   el("cheatIndestructible").checked = cheats.indestructible;
@@ -8534,8 +8688,18 @@
       const ae = document.activeElement;
       const aeBlocksShortcuts = ae && (ae.tagName === "TEXTAREA" || ae.tagName === "SELECT" || ae.tagName ===
         "INPUT" && ae.type !== "range");
+      if (mode === "flight" && !aeBlocksShortcuts && el("flightScreen").classList.contains("active")) {
+        if (k === "m" && !e.repeat) setMapMode(!mapMode);
+        if (k === "c" && !e.repeat) setCamLock(!camLockCraft);
+        if (e.key === "Escape") {
+          if (el("flightScreen").classList.contains("drawer-open")) el("flightScreen").classList.remove(
+            "drawer-open");
+          else if (mapMode) setMapMode(false);
+          else el("flightScreen").classList.add("drawer-open")
+        }
+      }
       if (mode === "flight" && !aeBlocksShortcuts) {
-        if (k === "f") setCamFree(!camFree);
+        if (k === "f" && !mapMode) setCamFree(!camFree);
         if (e.key === "Home") setCamFree(false);
         if (e.key === "ArrowUp" || k === "t") {
           e.preventDefault();
@@ -8600,7 +8764,7 @@
   }
 
   function computeMaxZoomOutMpp(sh) {
-    if (sh && sh._inAtmo && !camFree) return atmoZoomMaxMpp(sh._domBody);
+    if (sh && sh._inAtmo && !camFree && !mapMode) return atmoZoomMaxMpp(sh._domBody);
     const pos = {
       x: camera.x,
       y: camera.y
@@ -8618,9 +8782,7 @@
     const sh = activeShip();
     if (!sh) return;
     e.preventDefault();
-    const factor = e.deltaY > 0 ? 1.15 : .8695652173913043;
-    const maxMpp = computeMaxZoomOutMpp(sh);
-    camera.metersPerPixel = Math.max(.02, Math.min(maxMpp, camera.metersPerPixel * factor))
+    zoomCameraBy(e.deltaY > 0 ? 1.15 : .8695652173913043)
   }, {
     passive: false
   });
@@ -8661,7 +8823,7 @@
     flightPan = null
   });
   flightCanvas.addEventListener("contextmenu", e => {
-    if (camFree) e.preventDefault()
+    if (camFree || mapMode) e.preventDefault()
   });
   flightCanvas.addEventListener("mousemove", e => {
     const rect = flightCanvas.getBoundingClientRect();
@@ -8669,7 +8831,7 @@
     flightMousePos.y = e.clientY - rect.top
   });
   flightCanvas.addEventListener("mousedown", e => {
-    if (e.button === 0) flightMouseDown = true
+    if (e.button === 0 && !mapMode) flightMouseDown = true
   });
   let _wtsAngle = null,
     _wtsCos = 1,
@@ -8758,6 +8920,8 @@
     const menu = el("shipCtxMenu");
     const sh = ships[idx];
     el("ctxShipName").textContent = sh.name + " - " + sh.status;
+    el("ctxTrackBtn").style.display = mapMode ? "" : "none";
+    el("ctxSwitchBtn").style.display = idx === activeShipIdx ? "none" : "";
     const CW = flightCanvas.clientWidth,
       CH = flightCanvas.clientHeight;
     menu.style.left = Math.min(screenX + 8, CW - 190) + "px";
@@ -8768,6 +8932,15 @@
     const rect = flightCanvas.getBoundingClientRect();
     const mx = e.clientX - rect.left,
       my = e.clientY - rect.top;
+    el("flFuncPop").classList.remove("open");
+    if (_suppressMapClick) {
+      _suppressMapClick = false;
+      return
+    }
+    if (mapMode) {
+      mapHandleClick(mx, my);
+      return
+    }
     let bestShipIdx = -1,
       bestShipD = Infinity;
     ships.forEach((sh, i) => {
@@ -8784,7 +8957,7 @@
       showCtxMenu(bestShipIdx, mx, my);
       return
     }
-    if (cheats.navBeacon && activeShip() && activeShip().status === "flying") {
+    if (false) {
       let bestPlanet = null,
         bestPlanetR = -Infinity,
         bestPlanetD = Infinity;
@@ -8842,6 +9015,10 @@
     activeShipIdx = idx;
     camera.x = sh.pos.x;
     camera.y = sh.pos.y;
+    camSnapNext = true;
+    if (mapMode) mapTrack = {
+      ship: sh
+    };
     el("throttleSlider").value = Math.round(sh.throttle * 100);
     hud.throttle.textContent = Math.round(sh.throttle * 100) + "%";
     updateEngineBtn();
@@ -8856,6 +9033,717 @@
     deleteShipAt(ctxTargetIdx);
     hideCtxMenu()
   };
+  // ---------- Flight / map camera, UI and input ----------
+  function angleWrap(a) {
+    a = (a + Math.PI) % (2 * Math.PI);
+    if (a < 0) a += 2 * Math.PI;
+    return a - Math.PI
+  }
+
+  function surfaceUpAngle(sh) {
+    const p = planetPositionAt(sh._domBody, simTime);
+    return Math.atan2(-(sh.pos.x - p.x), sh.pos.y - p.y)
+  }
+
+  function shipAltitude(sh) {
+    const dom = sh._domBody;
+    if (!dom) return Infinity;
+    const p = planetPositionAt(dom, simTime);
+    return Math.hypot(sh.pos.x - p.x, sh.pos.y - p.y) - bodySurfaceRadius(dom, sh.pos.x - p.x, sh.pos.y - p.y)
+  }
+
+  function shipNearSurface(sh) {
+    const dom = sh._domBody;
+    if (!dom || dom === SAGITTARIUS_A) return false;
+    if (sh.status === "landed" || sh._inAtmo) return true;
+    // Airless bodies have no atmosphere, so use a thin near-surface band instead.
+    if (!dom.atmo && (dom.solid || dom.isAsteroid)) return shipAltitude(sh) < Math.max(dom.radius * .12, 1500);
+    return false
+  }
+
+  function updateCamera(sh, realDt) {
+    if (mapMode) {
+      camera.angle = 0;
+      if (mapTrack && mapTrack.ship && ships.indexOf(mapTrack.ship) < 0) mapTrack = null;
+      if (mapTrack) {
+        const tp = mapTrack.ship ? mapTrack.ship.pos : planetPositionAt(mapTrack.body, simTime);
+        camera.x = tp.x;
+        camera.y = tp.y
+      }
+      return
+    }
+    if (!sh) {
+      camera.angle = flightCamAngle = 0;
+      return
+    }
+    if (sh.status === "crashed") return;
+    if (!camFree) {
+      camera.x = sh.pos.x;
+      camera.y = sh.pos.y
+    }
+    let mode, target, rate;
+    if (camFree) {
+      mode = "free";
+      target = 0;
+      rate = 4
+    } else if (camLockCraft && sh.status === "flying") {
+      mode = "lock";
+      target = -sh.angle;
+      rate = 6
+    } else if (shipNearSurface(sh)) {
+      mode = "surface";
+      target = surfaceUpAngle(sh);
+      rate = 2.5
+    } else {
+      mode = "space";
+      target = 0;
+      rate = 1.2
+    }
+    if (mode !== camAngleMode) {
+      camAngleMode = mode;
+      camAngleSettled = false
+    }
+    if (camSnapNext) {
+      camSnapNext = false;
+      camAngleSettled = true
+    }
+    if (camAngleSettled) flightCamAngle = target;
+    else {
+      const d = angleWrap(target - flightCamAngle);
+      if (Math.abs(d) < .002) {
+        flightCamAngle = target;
+        camAngleSettled = true
+      } else flightCamAngle += d * (1 - Math.exp(-rate * realDt))
+    }
+    flightCamAngle = angleWrap(flightCamAngle);
+    camera.angle = flightCamAngle
+  }
+
+  function zoomLimits() {
+    const sh = activeShip();
+    if (mapMode) return [MAP_MIN_MPP, computeMaxZoomOutMpp(sh)];
+    let max = FLIGHT_MAX_MPP;
+    if (sh && sh._inAtmo && sh.status === "flying" && !camFree) max = Math.min(max, atmoZoomMaxMpp(sh._domBody));
+    return [FLIGHT_MIN_MPP, max]
+  }
+
+  function zoomCameraBy(factor) {
+    const [lo, hi] = zoomLimits();
+    camera.metersPerPixel = Math.max(lo, Math.min(hi, camera.metersPerPixel * factor))
+  }
+
+  function defaultMapZoom(sh) {
+    const minDim = Math.max(200, Math.min(flightCanvas.clientWidth, flightCanvas.clientHeight));
+    const dom = sh && sh._domBody;
+    if (!dom) return 3e6;
+    const p = planetPositionAt(dom, simTime);
+    const dist = Math.hypot(sh.pos.x - p.x, sh.pos.y - p.y);
+    return Math.max(MAP_MIN_MPP, Math.max(dom.radius * 3.2, dist * 2.6) / minDim)
+  }
+
+  function setMapMode(on) {
+    on = !!on;
+    if (on === mapMode) return;
+    const sh = activeShip();
+    if (on && !sh) return;
+    hideCtxMenu();
+    hidePlanetCtxMenu();
+    el("flFuncPop").classList.remove("open");
+    if (on) {
+      flightZoomSaved = camera.metersPerPixel;
+      camFree = false;
+      flightPan = null;
+      mapMode = true;
+      mapTrack = {
+        ship: sh
+      };
+      if (!mapZoomSaved) mapZoomSaved = defaultMapZoom(sh);
+      camera.metersPerPixel = mapZoomSaved;
+      camera.angle = 0;
+      camera.x = sh.pos.x;
+      camera.y = sh.pos.y
+    } else {
+      mapZoomSaved = camera.metersPerPixel;
+      mapMode = false;
+      mapTrack = null;
+      camera.metersPerPixel = flightZoomSaved;
+      camera.angle = flightCamAngle;
+      if (sh) {
+        camera.x = sh.pos.x;
+        camera.y = sh.pos.y
+      }
+    }
+    _mapPan = null;
+    _touchPts.clear();
+    _pinch = null;
+    el("flightScreen").classList.toggle("map-mode", mapMode);
+    el("flightScreen").classList.remove("panning")
+  }
+
+  function setCamLock(on) {
+    camLockCraft = !!on;
+    el("flCamLockBtn").classList.toggle("on", camLockCraft);
+    el("flCamLockChk").checked = camLockCraft;
+    saveSettings();
+    showToast(camLockCraft ? "Camera locked to craft rotation" : "Camera stays upright");
+  }
+
+  // Map labels, ship icons and the active ship's orbit.
+  function mapLabelColor(hex) {
+    if (!hex || hex[0] !== "#") return "rgba(255,255,255,0.85)";
+    return shadeColor(hex, .25)
+  }
+
+  let _mapLabelRects = [];
+  const _uiFont = getComputedStyle(document.body).fontFamily;
+
+  function drawMapLabel(body, s, r) {
+    const CW = _frameCW,
+      CH = _frameCH;
+    const ly = s.y + r + 15;
+    if (s.x < -60 || s.x > CW + 60 || ly < -20 || ly > CH + 20) return;
+    fctx.font = "700 13px " + _uiFont;
+    const w = fctx.measureText(body.name).width;
+    const rect = [s.x - w / 2 - 3, ly - 12, s.x + w / 2 + 3, ly + 4];
+    for (const q of _mapLabelRects)
+      if (rect[0] < q[2] && rect[2] > q[0] && rect[1] < q[3] && rect[3] > q[1]) return;
+    _mapLabelRects.push(rect);
+    fctx.save();
+    fctx.font = "700 13px " + _uiFont;
+    fctx.textAlign = "center";
+    fctx.fillStyle = mapLabelColor(body.color);
+    fctx.fillText(body.name, s.x, ly);
+    fctx.restore()
+  }
+
+  function drawShipMapIcon(sh) {
+    if (sh.status === "crashed") return;
+    const s = worldToScreen(sh.pos.x, sh.pos.y);
+    if (s.x < -20 || s.y < -20 || s.x > _frameCW + 20 || s.y > _frameCH + 20) return;
+    const active = sh === activeShip();
+    const k = active ? 1.15 : .85;
+    fctx.save();
+    fctx.translate(s.x, s.y);
+    fctx.rotate(sh.angle + camera.angle);
+    fctx.scale(k, k);
+    fctx.beginPath();
+    fctx.moveTo(0, -10);
+    fctx.lineTo(8, 8);
+    fctx.lineTo(0, 4);
+    fctx.lineTo(-8, 8);
+    fctx.closePath();
+    fctx.fillStyle = active ? "#fff" : "rgba(255,255,255,0.6)";
+    fctx.shadowColor = "rgba(0,0,0,0.6)";
+    fctx.shadowBlur = 3;
+    fctx.fill();
+    fctx.restore();
+    if (!active) {
+      fctx.fillStyle = "rgba(255,255,255,0.55)";
+      fctx.font = "11px sans-serif";
+      fctx.fillText(sh.name, s.x + 10, s.y - 8)
+    }
+  }
+
+  function drawShipOrbitMap(sh, labelsOnly) {
+    if (sh.status !== "flying") return;
+    const dom = sh._domBody;
+    if (!dom || !dom.GM) return;
+    const pp = planetPositionAt(dom, simTime);
+    const pv = planetVelocityAt(dom, simTime);
+    const rx = sh.pos.x - pp.x,
+      ry = sh.pos.y - pp.y;
+    const conic = stateToConicElements(rx, ry, sh.vel.x - pv.x, sh.vel.y - pv.y, dom.GM, simTime);
+    const a = conic.a,
+      e = conic.e;
+    const soi = dom.soi || Infinity;
+    const co = Math.cos(conic.omega),
+      so = Math.sin(conic.omega);
+    const ell = conic.type === "ellipse";
+    const root = Math.sqrt(Math.abs(1 - e * e));
+    let lo, hi;
+    if (ell) {
+      if (a * (1 + e) <= soi) {
+        lo = -Math.PI;
+        hi = Math.PI
+      } else {
+        const c = (1 - soi / a) / e;
+        const m = c <= -1 ? Math.PI : c >= 1 ? 0 : Math.acos(c);
+        lo = -m;
+        hi = m
+      }
+    } else {
+      const c = (soi / Math.abs(a) + 1) / e;
+      const m = Math.acosh(Math.max(1, Math.min(c, 1e6)));
+      lo = -m;
+      hi = m
+    }
+    const at = u => {
+      let x, y;
+      if (ell) {
+        x = a * (Math.cos(u) - e);
+        y = a * root * Math.sin(u)
+      } else {
+        x = a * (Math.cosh(u) - e);
+        y = -a * root * Math.sinh(u)
+      }
+      return worldToScreen(pp.x + x * co - y * so, pp.y + x * so + y * co)
+    };
+    if (!labelsOnly) {
+      if (hi - lo < 1e-6) return;
+      const N = 240;
+      fctx.save();
+      fctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const q = at(lo + (hi - lo) * i / N);
+        if (i) fctx.lineTo(q.x, q.y);
+        else fctx.moveTo(q.x, q.y)
+      }
+      fctx.strokeStyle = "rgba(255,255,255,0.55)";
+      fctx.lineWidth = 2;
+      fctx.stroke();
+      fctx.restore();
+      return
+    }
+    const R = dom.radius;
+    const mark = (u, dist) => {
+      const q = at(u);
+      if (q.x < -40 || q.y < -40 || q.x > _frameCW + 40 || q.y > _frameCH + 40) return;
+      const c = worldToScreen(pp.x, pp.y);
+      let dx = q.x - c.x,
+        dy = q.y - c.y;
+      const dl = Math.hypot(dx, dy) || 1;
+      dx /= dl;
+      dy /= dl;
+      fctx.save();
+      fctx.fillStyle = "#fff";
+      fctx.beginPath();
+      fctx.arc(q.x, q.y, 2.2, 0, Math.PI * 2);
+      fctx.fill();
+      fctx.font = "700 13px " + _uiFont;
+      fctx.textAlign = dx >= 0 ? "left" : "right";
+      fctx.textBaseline = "middle";
+      fctx.shadowColor = "rgba(0,0,0,0.8)";
+      fctx.shadowBlur = 3;
+      fctx.fillText(fmtLenSfs(dist - R), q.x + dx * 10, q.y + dy * 10);
+      fctx.restore()
+    };
+    const peri = a * (1 - e);
+    if (Math.abs(peri) > R) mark(0, Math.abs(peri));
+    if (ell && a * (1 + e) <= soi) mark(Math.PI, a * (1 + e))
+  }
+
+  // Scrolling ground texture so the surface reads as terrain up close.
+  let _groundPattern = null;
+
+  function groundPatternFor() {
+    if (_groundPattern) return _groundPattern;
+    const c = document.createElement("canvas");
+    c.width = c.height = 256;
+    const g = c.getContext("2d");
+    const rng = mulberry32(90210);
+    for (let i = 0; i < 900; i++) {
+      const light = rng() < .5;
+      g.fillStyle = light ? `rgba(255,255,255,${.05+rng()*.12})` : `rgba(0,0,0,${.05+rng()*.14})`;
+      const r = .6 + rng() * 1.8;
+      g.beginPath();
+      g.arc(rng() * 256, rng() * 256, r, 0, Math.PI * 2);
+      g.fill()
+    }
+    for (let i = 0; i < 40; i++) {
+      g.fillStyle = `rgba(0,0,0,${.03+rng()*.05})`;
+      g.beginPath();
+      g.ellipse(rng() * 256, rng() * 256, 6 + rng() * 18, 3 + rng() * 8, 0, 0, Math.PI * 2);
+      g.fill()
+    }
+    _groundPattern = fctx.createPattern(c, "repeat");
+    return _groundPattern
+  }
+
+  function drawGroundDetail(p, pos, viewerPos) {
+    const mpp = camera.metersPerPixel;
+    let nx = viewerPos.x - pos.x,
+      ny = viewerPos.y - pos.y;
+    const nl = Math.hypot(nx, ny) || 1;
+    nx /= nl;
+    ny /= nl;
+    const R = p.radius;
+    const S = worldToScreen(pos.x + nx * R, pos.y + ny * R);
+    const ca = Math.cos(camera.angle),
+      sa = Math.sin(camera.angle);
+    const tx = -ny,
+      ty = nx;
+    const stx = tx * ca + ty * sa,
+      sty = tx * sa - ty * ca;
+    const sdx = -(nx * ca + ny * sa),
+      sdy = -(nx * sa - ny * ca);
+    const span = Math.hypot(_frameCW, _frameCH) * 1.2;
+    const depthPx = Math.min(span, Math.max(0, nl - R) / mpp + span);
+    const tile = 96 / mpp;
+    if (tile < 6) return;
+    const arc = Math.atan2(ny, nx) * R;
+    const off = ((arc / mpp) % tile + tile) % tile;
+    fctx.save();
+    fctx.beginPath();
+    const c0 = worldToScreen(pos.x, pos.y);
+    fctx.arc(c0.x, c0.y, R / mpp, 0, Math.PI * 2);
+    fctx.clip();
+    fctx.transform(stx, sty, sdx, sdy, S.x, S.y);
+    const base = p.groundColor || p.color;
+    const g = fctx.createLinearGradient(0, 0, 0, depthPx);
+    g.addColorStop(0, shadeColor(base, .06));
+    g.addColorStop(Math.min(1, 240 / depthPx), base);
+    g.addColorStop(1, shadeColor(base, -.28));
+    fctx.fillStyle = g;
+    fctx.fillRect(-span, 0, span * 2, depthPx);
+    const pat = groundPatternFor();
+    if (pat && pat.setTransform) {
+      pat.setTransform(new DOMMatrix().translateSelf(-off, 0).scaleSelf(tile / 256, tile / 256));
+      fctx.fillStyle = pat;
+      fctx.fillRect(-span, 0, span * 2, depthPx)
+    }
+    fctx.fillStyle = "rgba(255,255,255,0.10)";
+    fctx.fillRect(-span, 0, span * 2, Math.max(1, .6 / mpp));
+    fctx.restore()
+  }
+
+  function fmtLenSfs(v) {
+    if (!isFinite(v)) return "-";
+    const av = Math.abs(v);
+    if (av < 1e4) return v.toFixed(1) + "m";
+    if (av < 1e9) return (v / 1e3).toLocaleString("en-US", {
+      maximumFractionDigits: 1,
+      minimumFractionDigits: 1
+    }) + "km";
+    return formatScaledNumber(v / 1e3, 2) + "km"
+  }
+
+  function fmtSpeedSfs(v) {
+    const av = Math.abs(v);
+    if (av < 1e5) return v.toFixed(1) + "m/s";
+    return formatScaledNumber(v / 1e3, 2) + "km/s"
+  }
+
+  // Map selection (click / tap).
+  function mapHandleClick(mx, my) {
+    let bestShipIdx = -1,
+      bestShipD = 24;
+    ships.forEach((sh, i) => {
+      if (sh.status === "crashed") return;
+      const s = worldToScreen(sh.pos.x, sh.pos.y);
+      const d = Math.hypot(mx - s.x, my - s.y);
+      if (d < bestShipD) {
+        bestShipD = d;
+        bestShipIdx = i
+      }
+    });
+    hideCtxMenu();
+    hidePlanetCtxMenu();
+    if (bestShipIdx >= 0) {
+      showCtxMenu(bestShipIdx, mx, my);
+      return
+    }
+    let best = null,
+      bestScore = Infinity;
+    const consider = b => {
+      if (isProcHidden(b)) return;
+      const pos = planetPositionAt(b, simTime);
+      const s = worldToScreen(pos.x, pos.y);
+      const rPx = Math.max(3, b.radius / camera.metersPerPixel);
+      const d = Math.hypot(mx - s.x, my - s.y);
+      if (d > rPx + 16) return;
+      const score = Math.max(0, d - rPx);
+      if (score < bestScore || score === bestScore && b.radius < best.radius) {
+        bestScore = score;
+        best = b
+      }
+    };
+    _frameDetailStars.forEach(consider);
+    _frameDetailPlanets.forEach(consider);
+    if (best) showPlanetCtxMenu(best, mx, my)
+  }
+  el("ctxTrackBtn").onclick = () => {
+    const sh = ships[ctxTargetIdx];
+    if (sh) mapTrack = {
+      ship: sh
+    };
+    hideCtxMenu()
+  };
+  el("planetCtxTrackBtn").onclick = () => {
+    const b = navCtxPlanet;
+    if (b) {
+      mapTrack = {
+        body: b
+      };
+      const minDim = Math.min(flightCanvas.clientWidth, flightCanvas.clientHeight) || 400;
+      if (b.radius / camera.metersPerPixel < 6) camera.metersPerPixel = Math.max(MAP_MIN_MPP, b.radius * 6 / minDim)
+    }
+    hidePlanetCtxMenu()
+  };
+
+  // Map panning (middle/left/right mouse drag, one-finger touch drag) and pinch zoom.
+  let _mapPan = null,
+    _pinch = null,
+    _suppressMapClick = false;
+  const _touchPts = new Map();
+
+  function mapPanBy(dx, dy) {
+    camera.x -= dx * camera.metersPerPixel;
+    camera.y += dy * camera.metersPerPixel
+  }
+  flightCanvas.addEventListener("mousedown", e => {
+    if (mapMode && e.button === 1) e.preventDefault()
+  });
+  flightCanvas.addEventListener("pointerdown", e => {
+    if (e.pointerType === "mouse") {
+      if (!mapMode) return;
+      if (e.button === 1) e.preventDefault();
+      _mapPan = {
+        x: e.clientX,
+        y: e.clientY,
+        moved: 0,
+        button: e.button
+      };
+      try {
+        flightCanvas.setPointerCapture(e.pointerId)
+      } catch (err) {}
+      return
+    }
+    _touchPts.set(e.pointerId, {
+      x: e.clientX,
+      y: e.clientY
+    });
+    try {
+      flightCanvas.setPointerCapture(e.pointerId)
+    } catch (err) {}
+    if (_touchPts.size === 2) {
+      const [a, b] = [..._touchPts.values()];
+      _pinch = {
+        d: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+        mpp: camera.metersPerPixel
+      };
+      _mapPan = null;
+      _suppressMapClick = true
+    } else if (_touchPts.size === 1) {
+      _mapPan = mapMode ? {
+        x: e.clientX,
+        y: e.clientY,
+        moved: 0,
+        button: 0
+      } : null
+    }
+  });
+  flightCanvas.addEventListener("pointermove", e => {
+    if (e.pointerType !== "mouse" && _touchPts.has(e.pointerId)) {
+      _touchPts.set(e.pointerId, {
+        x: e.clientX,
+        y: e.clientY
+      });
+      if (_pinch && _touchPts.size >= 2) {
+        const [a, b] = [..._touchPts.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+        const [lo, hi] = zoomLimits();
+        camera.metersPerPixel = Math.max(lo, Math.min(hi, _pinch.mpp * _pinch.d / d));
+        return
+      }
+    }
+    if (!_mapPan || !mapMode) return;
+    const dx = e.clientX - _mapPan.x,
+      dy = e.clientY - _mapPan.y;
+    _mapPan.x = e.clientX;
+    _mapPan.y = e.clientY;
+    _mapPan.moved += Math.abs(dx) + Math.abs(dy);
+    if (_mapPan.moved > 5) {
+      if (mapTrack) mapTrack = null;
+      el("flightScreen").classList.add("panning");
+      mapPanBy(dx, dy)
+    }
+  });
+  const endPointer = e => {
+    if (e.pointerType !== "mouse") {
+      _touchPts.delete(e.pointerId);
+      if (_touchPts.size < 2) _pinch = null;
+      if (_touchPts.size === 1 && mapMode) {
+        const [a] = [..._touchPts.values()];
+        _mapPan = {
+          x: a.x,
+          y: a.y,
+          moved: 6,
+          button: 0
+        };
+        return
+      }
+    }
+    if (_mapPan && _mapPan.moved > 5) _suppressMapClick = true;
+    if (_touchPts.size === 0 && e.pointerType !== "mouse" && _suppressMapClick && !_mapPan) {
+      setTimeout(() => {
+        _suppressMapClick = false
+      }, 400)
+    }
+    _mapPan = null;
+    el("flightScreen").classList.remove("panning")
+  };
+  flightCanvas.addEventListener("pointerup", endPointer);
+  flightCanvas.addEventListener("pointercancel", endPointer);
+
+  // On-screen controls.
+  el("flMapBtn").onclick = () => setMapMode(!mapMode);
+  el("flCamLockBtn").onclick = () => setCamLock(!camLockCraft);
+  el("flCamLockChk").onchange = e => setCamLock(e.target.checked);
+  el("flCamLockBtn").classList.toggle("on", camLockCraft);
+  el("flCamLockChk").checked = camLockCraft;
+  el("flWarpDown").onclick = () => stepWarp(-1);
+  el("flWarpUp").onclick = () => stepWarp(1);
+  el("flEngBtn").onclick = () => toggleEngine();
+  el("flMenuBtn").onclick = () => {
+    el("flFuncPop").classList.remove("open");
+    el("flightScreen").classList.add("drawer-open")
+  };
+  const closeFlDrawer = () => el("flightScreen").classList.remove("drawer-open");
+  el("flDrawerClose").onclick = closeFlDrawer;
+  el("flDrawerScrim").onclick = closeFlDrawer;
+  el("flBackBuildBtn").onclick = () => el("toBuildBtn").click();
+  el("flMainMenuBtn").onclick = () => el("menuBtn").click();
+  el("flFuncBtn").onclick = () => el("flFuncPop").classList.toggle("open");
+
+  function setThrottleFrac(f) {
+    const sh = activeShip();
+    if (!sh) return;
+    f = Math.max(0, Math.min(1, f));
+    sh.throttle = f;
+    const pct = Math.round(f * 100);
+    el("throttleSlider").value = pct;
+    hud.throttle.textContent = pct + "%"
+  }
+  el("flThrPct").onclick = () => {
+    const sh = activeShip();
+    if (sh) setThrottleFrac(sh.throttle > 0 ? 0 : 1)
+  };
+  {
+    const bar = el("flThrBar");
+    let dragging = false;
+    const setFromEvent = e => {
+      const r = bar.getBoundingClientRect();
+      setThrottleFrac(1 - (e.clientY - r.top) / r.height)
+    };
+    bar.addEventListener("pointerdown", e => {
+      dragging = true;
+      try {
+        bar.setPointerCapture(e.pointerId)
+      } catch (err) {}
+      setFromEvent(e);
+      e.preventDefault()
+    });
+    bar.addEventListener("pointermove", e => {
+      if (dragging) setFromEvent(e)
+    });
+    const stop = () => {
+      dragging = false
+    };
+    bar.addEventListener("pointerup", stop);
+    bar.addEventListener("pointercancel", stop)
+  }
+  document.querySelectorAll("#flUI [data-hold]").forEach(b => {
+    const k = b.dataset.hold;
+    const down = e => {
+      keys[k] = true;
+      b.classList.add("held");
+      try {
+        b.setPointerCapture(e.pointerId)
+      } catch (err) {}
+      e.preventDefault()
+    };
+    const up = () => {
+      keys[k] = false;
+      b.classList.remove("held")
+    };
+    b.addEventListener("pointerdown", down);
+    b.addEventListener("pointerup", up);
+    b.addEventListener("pointercancel", up);
+    b.addEventListener("lostpointercapture", up);
+    b.addEventListener("contextmenu", e => e.preventDefault())
+  });
+
+  function nextStageSeparatorIdx(sh) {
+    let best = -1,
+      bestRow = -Infinity;
+    sh.parts.forEach((pp, i) => {
+      if (PARTS[pp.id].type !== "separator") return;
+      const fp = placedFootprint(pp);
+      const row = fp.row + fp.h / 2;
+      if (row > bestRow) {
+        bestRow = row;
+        best = i
+      }
+    });
+    return best
+  }
+  el("flStageBtn").onclick = () => {
+    const sh = activeShip();
+    if (!sh || sh.status !== "flying") return;
+    const idx = nextStageSeparatorIdx(sh);
+    if (idx >= 0) activateSeparator(sh, idx)
+  };
+  const _flLast = {};
+
+  function flSet(id, prop, val) {
+    const key = id + "." + prop;
+    if (_flLast[key] === val) return;
+    _flLast[key] = val;
+    const node = el(id);
+    if (prop === "text") node.textContent = val;
+    else if (prop === "display") node.style.display = val;
+    else if (prop === "height") node.style.height = val;
+    else if (prop === "width") node.style.width = val;
+    else if (prop === "disabled") node.disabled = val;
+    else if (prop.startsWith("class:")) node.classList.toggle(prop.slice(6), val)
+  }
+
+  function updateFlightUI(sh) {
+    const status = [];
+    if (cheats.infiniteFuel) status.push("Infinite Fuel");
+    if (sh && (sh.status === "landed" || sh.status === "crashed") && sh.statusMsg) status.push(sh.statusMsg);
+    if (!sh) status.push(ships.length ? "No active ship" : "No ship - build and launch one");
+    flSet("flStatus", "text", status.join("\n"));
+    flSet("flWarpLabel", "text", warp === 1 ? "" : warp === 0 ? "Paused" : "Time warp " + formatWarpLabel(warp));
+    if (sh && sh._domBody) {
+      const pv = planetVelocityAt(sh._domBody, simTime);
+      const near = shipNearSurface(sh);
+      flSet("flAltLabel", "text", near ? "Height (Terrain):" : "Height:");
+      flSet("flAlt", "text", fmtLenSfs(Math.max(0, shipAltitude(sh))));
+      flSet("flVel", "text", fmtSpeedSfs(Math.hypot(sh.vel.x - pv.x, sh.vel.y - pv.y)))
+    } else {
+      flSet("flAltLabel", "text", "Height:");
+      flSet("flAlt", "text", "-");
+      flSet("flVel", "text", sh ? fmtSpeedSfs(Math.hypot(sh.vel.x, sh.vel.y)) : "-")
+    }
+    const canFire = !!sh && (sh.status === "flying" || sh.status === "landed");
+    const engOn = !!sh && sh.status === "flying" && sh.engineOn;
+    flSet("flEngBtn", "text", engOn ? "On" : "Off");
+    flSet("flEngBtn", "class:on", engOn);
+    flSet("flEngBtn", "disabled", !canFire);
+    const thr = sh ? Math.round(sh.throttle * 100) : 0;
+    flSet("flThrPct", "text", thr + "%");
+    flSet("flThrFill", "height", thr + "%");
+    let fuelFrac = 0,
+      fuelLabel = "Liquid fuel:";
+    if (sh) {
+      if (cheats.infiniteFuel) fuelFrac = 1;
+      else if (sh.fuelCap) fuelFrac = sh.fuel / sh.fuelCap;
+      else if (sh.ionCap) {
+        fuelFrac = (sh.ionCharge || 0) / sh.ionCap;
+        fuelLabel = "Ion charge:"
+      }
+    }
+    flSet("flFuelLabel", "text", fuelLabel);
+    flSet("flFuelFill", "width", (Math.max(0, Math.min(1, fuelFrac)) * 100).toFixed(1) + "%");
+    const hasRcs = !!sh && sh.status === "flying" && sh.parts.some(pp => PARTS[pp.id].type === "rcs");
+    flSet("flUI", "class:has-rcs", hasRcs);
+    const canStage = !!sh && sh.status === "flying" && sh.parts.some(pp => PARTS[pp.id].type === "separator");
+    flSet("flStageBtn", "display", canStage ? "" : "none");
+    flSet("flFuncBtn", "display", sh && sh.status !== "crashed" ? "" : "none");
+    flSet("flFuncEmpty", "display", el("stagingPanel").style.display === "none" ? "" : "none");
+    flSet("flMapBtn", "disabled", !sh)
+  }
 
   function positionShipList() {
     const hud = el("hud"),
@@ -10761,9 +11649,14 @@
     }
     const menu = el("planetCtxMenu");
     el("planetCtxName").textContent = planet.name;
-    const dist = Math.hypot(planetPositionAt(planet, simTime).x - activeShip().pos.x, planetPositionAt(planet,
-      simTime).y - activeShip().pos.y);
-    el("planetCtxInfo").textContent = "Distance: " + fmtDist(dist);
+    const ctxSh = activeShip();
+    if (ctxSh) {
+      const ppNow = planetPositionAt(planet, simTime);
+      const dist = Math.hypot(ppNow.x - ctxSh.pos.x, ppNow.y - ctxSh.pos.y);
+      el("planetCtxInfo").textContent = "Distance: " + fmtLenSfs(dist)
+    } else el("planetCtxInfo").textContent = "";
+    el("planetCtxNavBtn").style.display = cheats.navBeacon && ctxSh && ctxSh.status === "flying" && !planet
+      .isAsteroid ? "" : "none";
     const CW = flightCanvas.clientWidth,
       CH = flightCanvas.clientHeight;
     menu.style.left = Math.min(screenX + 8, CW - 220) + "px";
@@ -11027,7 +11920,7 @@
     const pos = planetPositionAt(body, t);
     const s = worldToScreen(pos.x, pos.y);
     const trueR = body.radius / camera.metersPerPixel;
-    const r = Math.max(1.2, trueR);
+    const r = Math.max(mapMode ? 3 : 1.2, trueR);
     const CW = _frameCW,
       CH = _frameCH;
     if (s.x < -r - 5 || s.x > CW + r + 5 || s.y < -r - 5 || s.y > CH + r + 5) return;
@@ -11061,12 +11954,8 @@
       fctx.strokeStyle = "rgba(255,255,255,0.12)";
       fctx.stroke()
     }
-    if (r > 10) {
-      fctx.fillStyle = "rgba(255,255,255,0.75)";
-      fctx.font = "11px sans-serif";
-      fctx.fillText(body.name, r + 4, 4)
-    }
-    fctx.restore()
+    fctx.restore();
+    if (mapMode) drawMapLabel(body, s, r)
   }
 
   function drawOrbitPath(p, t) {
@@ -11088,8 +11977,8 @@
     if (rx > maxDim * ORBIT_MAX_PX_MULT) return;
     fctx.beginPath();
     fctx.ellipse(s.x, s.y, rx, ry, camera.angle - pa, 0, Math.PI * 2);
-    fctx.strokeStyle = hexToRgba(p.color, .3);
-    fctx.lineWidth = 1;
+    fctx.strokeStyle = hexToRgba(p.color, .5);
+    fctx.lineWidth = 1.5;
     fctx.stroke()
   }
 
@@ -11102,16 +11991,11 @@
     const soiColor = p.arrowColor || p.color;
     fctx.beginPath();
     fctx.arc(s.x, s.y, r, 0, Math.PI * 2);
-    fctx.setLineDash([8, 6]);
-    fctx.strokeStyle = hexToRgba(soiColor, .35);
+    fctx.fillStyle = hexToRgba(soiColor, .05);
+    fctx.fill();
+    fctx.strokeStyle = hexToRgba(soiColor, .16);
     fctx.lineWidth = 1;
-    fctx.stroke();
-    fctx.setLineDash([]);
-    if (r > 60) {
-      fctx.fillStyle = hexToRgba(soiColor, .7);
-      fctx.font = "10px sans-serif";
-      fctx.fillText(p.name + " SOI", s.x + r + 4, s.y)
-    }
+    fctx.stroke()
   }
   const _hexToRgbaCache = {};
 
@@ -11158,14 +12042,17 @@
     const pos = planetPositionAt(p, t);
     const s = worldToScreen(pos.x, pos.y);
     const trueR = p.radius / camera.metersPerPixel;
-    const r = Math.max(1.2, trueR);
+    const r = Math.max(mapMode ? 2.5 : 1.2, trueR);
     const CW = _frameCW,
       CH = _frameCH;
-    if (s.x < -r - 5 || s.x > CW + r + 5 || s.y < -r - 5 || s.y > CH + r + 5) return;
+    if (s.x < -r - 5 || s.x > CW + r + 5 || s.y < -r - 5 || s.y > CH + r + 5) {
+      if (mapMode) drawMapLabel(p, s, r);
+      return
+    }
     const rq = Math.round(r * 2) / 2;
     fctx.save();
     fctx.translate(s.x, s.y);
-    if (p.atmo) {
+    if (p.atmo && !mapMode) {
       const atmoR = p.solid ? Math.max(r, trueR * (1 + (p.atmoFrac || 0))) : Math.max(r, trueR * 1.08);
       if (atmoR < Math.max(CW, CH) * ATMO_GLOW_MAX_PX_MULT) {
         const glow = getPlanetAtmoGlow(rq, Math.round(atmoR * 2) / 2);
@@ -11180,10 +12067,10 @@
     fctx.arc(0, 0, r, 0, Math.PI * 2);
     fctx.closePath();
     fctx.clip();
-    const base = getPlanetBodyGradient(p.color, rq);
+    const base = mapMode ? p.color : getPlanetBodyGradient(p.color, rq);
     fctx.fillStyle = base;
     fctx.fillRect(-r, -r, r * 2, r * 2);
-    if (!p.solid) {
+    if (mapMode) {} else if (!p.solid) {
       fctx.strokeStyle = "rgba(0,0,0,0.08)";
       for (let i = -4; i <= 4; i++) {
         fctx.lineWidth = r * .09;
@@ -11218,17 +12105,16 @@
       }
     }
     fctx.restore();
-    fctx.beginPath();
-    fctx.arc(0, 0, r, 0, Math.PI * 2);
-    fctx.lineWidth = 1;
-    fctx.strokeStyle = "rgba(255,255,255,0.14)";
-    fctx.stroke();
-    if (r > 10) {
-      fctx.fillStyle = "rgba(255,255,255,0.75)";
-      fctx.font = "11px sans-serif";
-      fctx.fillText(p.name, r + 4, 4)
+    if (mapMode) {
+      fctx.beginPath();
+      fctx.arc(0, 0, r, 0, Math.PI * 2);
+      fctx.lineWidth = 1;
+      fctx.strokeStyle = "rgba(255,255,255,0.14)";
+      fctx.stroke()
     }
-    fctx.restore()
+    fctx.restore();
+    if (!mapMode && p.solid && trueR > 1500) drawGroundDetail(p, pos, viewerPos);
+    if (mapMode) drawMapLabel(p, s, r)
   }
 
   function computeLaunchPadDir(body) {
@@ -12065,6 +12951,8 @@
     let bgR = 20,
       bgG = 20,
       bgB = 20;
+    let skyBody = null,
+      skyDensity = 0;
     if (activeSh) {
       for (const p of PLANETS) {
         if (!p.atmo || !p.atmoColor || isProcHidden(p)) continue;
@@ -12090,13 +12978,40 @@
           bgG = Math.round(20 + (ag - 20) * density);
           bgB = Math.round(20 + (ab - 20) * density);
           starFade = Math.max(0, 1 - density * 2);
+          skyBody = p;
+          skyDensity = density;
           break
         }
       }
     }
-    fctx.fillStyle = `rgb(${bgR},${bgG},${bgB})`;
-    fctx.fillRect(0, 0, CW, CH);
-    if (starFade > .01) {
+    _mapLabelRects = [];
+    if (mapMode) {
+      fctx.fillStyle = "#000";
+      fctx.fillRect(0, 0, CW, CH)
+    } else if (skyBody && activeSh) {
+      // Sky gradient runs along the local "up" so it stays right when the camera is locked to the craft.
+      const ppos = planetPositionAt(skyBody, simTime);
+      let ux = camera.x - ppos.x,
+        uy = camera.y - ppos.y;
+      const ul = Math.hypot(ux, uy) || 1;
+      ux /= ul;
+      uy /= ul;
+      const ca = Math.cos(camera.angle),
+        sa = Math.sin(camera.angle);
+      const vx = ux * ca + uy * sa,
+        vy = ux * sa - uy * ca;
+      const L = Math.hypot(CW, CH) / 2;
+      const g = fctx.createLinearGradient(CW / 2 - vx * L, CH / 2 - vy * L, CW / 2 + vx * L, CH / 2 + vy * L);
+      const lift = .42 * skyDensity;
+      g.addColorStop(0, `rgb(${Math.round(bgR+(255-bgR)*lift)},${Math.round(bgG+(255-bgG)*lift)},${Math.round(bgB+(255-bgB)*lift)})`);
+      g.addColorStop(1, `rgb(${Math.round(bgR*.82)},${Math.round(bgG*.84)},${Math.round(bgB*.9)})`);
+      fctx.fillStyle = g;
+      fctx.fillRect(0, 0, CW, CH)
+    } else {
+      fctx.fillStyle = `rgb(${bgR},${bgG},${bgB})`;
+      fctx.fillRect(0, 0, CW, CH)
+    }
+    if (starFade > .01 && !mapMode) {
       const dpr = window.devicePixelRatio || 1;
       const pxW = flightCanvas.width,
         pxH = flightCanvas.height;
@@ -12109,12 +13024,15 @@
       fctx.drawImage(starLayer, -starLayer.width / 2, -starLayer.height / 2);
       fctx.restore()
     }
-    for (let i = 0; i < _frameDetailStars.length; i++) drawOrbitPath(_frameDetailStars[i], simTime);
-    for (let i = 0; i < _frameDetailPlanets.length; i++) drawOrbitPath(_frameDetailPlanets[i], simTime);
-    for (let i = 0; i < _frameDetailStars.length; i++) drawSOICircle(_frameDetailStars[i], simTime);
-    for (let i = 0; i < _frameDetailPlanets.length; i++) drawSOICircle(_frameDetailPlanets[i], simTime);
-    drawAsteroidTrajectories();
-    drawAsteroidSOICircles();
+    if (mapMode) {
+      for (let i = 0; i < _frameDetailStars.length; i++) drawOrbitPath(_frameDetailStars[i], simTime);
+      for (let i = 0; i < _frameDetailPlanets.length; i++) drawOrbitPath(_frameDetailPlanets[i], simTime);
+      for (let i = 0; i < _frameDetailStars.length; i++) drawSOICircle(_frameDetailStars[i], simTime);
+      for (let i = 0; i < _frameDetailPlanets.length; i++) drawSOICircle(_frameDetailPlanets[i], simTime);
+      drawAsteroidTrajectories();
+      drawAsteroidSOICircles();
+      if (activeSh) drawShipOrbitMap(activeSh, false)
+    }
     const visibleBodies = cullOverlappingBodies();
     for (let i = 0; i < _frameDetailStars.length; i++) {
       const st = _frameDetailStars[i];
@@ -12127,17 +13045,24 @@
         y: camera.y
       })
     }
-    drawSystemDotsTier2();
-    drawGalaxyDotsTier3();
-    drawLaunchPad();
-    ships.forEach(drawShipTrail);
-    if (cheats.navBeacon) drawNavBeaconPath();
-    if (cheats.navBeacon && navDeltaV) drawNavBurnMarker();
-    ships.forEach(drawShip);
-    drawAsteroids();
-    if (cheats.navBeacon && activeSh && activeSh.status === "flying") drawNavArrow(activeSh);
-    drawEdgeArrows(simTime);
-    drawAsteroidArrows();
+    if (mapMode) {
+      drawSystemDotsTier2();
+      drawGalaxyDotsTier3();
+      ships.forEach(drawShipTrail);
+      if (cheats.navBeacon) drawNavBeaconPath();
+      if (cheats.navBeacon && navDeltaV) drawNavBurnMarker();
+      drawAsteroids();
+      ships.forEach(drawShipMapIcon);
+      if (activeSh) drawShipOrbitMap(activeSh, true);
+      drawEdgeArrows(simTime);
+      drawAsteroidArrows()
+    } else {
+      drawLaunchPad();
+      ships.forEach(drawShip);
+      drawAsteroids();
+      if (cheats.navBeacon && activeSh && activeSh.status === "flying") drawNavArrow(activeSh)
+    }
+    updateFlightUI(activeSh);
     const sh = activeSh;
     if (sh) {
       const distS = Math.hypot(sh.pos.x - SUN_POS.x, sh.pos.y - SUN_POS.y) - SUN_RADIUS;
@@ -12903,20 +13828,8 @@
       }
     }
     if (sh) recenterOrigin(sh.pos.x, sh.pos.y);
-    if (sh && sh.status !== "crashed" && !camFree) {
-      camera.x = sh.pos.x;
-      camera.y = sh.pos.y;
-      if (cheats.camRotate && sh.status === "flying") {
-        camera.angle = -sh.angle
-      } else {
-        camera.angle = 0
-      }
-    } else if (!sh) {
-      camera.angle = 0
-    } else if (camFree) {
-      camera.angle = 0
-    }
-    if (sh && sh.status === "flying") {
+    updateCamera(sh, realDt);
+    if (sh && sh.status === "flying" && !mapMode) {
       const wasInAtmo = sh._prevInAtmo || false;
       if (!wasInAtmo && sh._inAtmo) {
         camera.metersPerPixel = Math.min(camera.metersPerPixel, atmoZoomEnterMpp(sh._domBody))
@@ -12925,9 +13838,11 @@
     ships.forEach(s => {
       s._prevInAtmo = s._inAtmo
     });
-    if (sh && sh._inAtmo && sh.status === "flying" && !camFree) {
+    if (sh && sh._inAtmo && sh.status === "flying" && !camFree && !mapMode) {
       camera.metersPerPixel = Math.min(camera.metersPerPixel, atmoZoomMaxMpp(sh._domBody))
     }
+    if (!mapMode) camera.metersPerPixel = Math.max(FLIGHT_MIN_MPP, Math.min(FLIGHT_MAX_MPP, camera
+      .metersPerPixel));
     updateZoomButtons();
     if (tutorialActive && tutorialStep === 3 && sh && sh.status === "flying") {
       const dom = sh._domBody;
