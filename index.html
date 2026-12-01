@@ -4154,8 +4154,11 @@
   const FUELCOMP_ION_PER_SEC = FUELCOMP_MAX_ION / (FUELCOMP_HOURS * 3600);
   const FUELCOMP_FUEL_PER_ION = .8;
 
+  // Parts are drawn with sharp corners (no rounding), per the editor style.
+  const PART_CORNER_ROUNDING = false;
+
   function roundRectPath(ctx, x, y, w, h, r) {
-    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    r = PART_CORNER_ROUNDING ? Math.max(0, Math.min(r, w / 2, h / 2)) : 0;
     ctx.beginPath();
     ctx.moveTo(x + r, y);
     ctx.lineTo(x + w - r, y);
@@ -4189,17 +4192,13 @@
 
   function buildPartShapePath(ctx, d, x, y, w, h) {
     if (d.type === "pod" && !d.planeCockpit) {
-      const r = Math.min(w, h) * .12;
       ctx.beginPath();
-      ctx.moveTo(x + w * .24 + r, y);
-      ctx.lineTo(x + w * .76 - r, y);
-      ctx.quadraticCurveTo(x + w * .76, y, x + w * .78, y + r);
+      ctx.moveTo(x + w * .24, y);
+      ctx.lineTo(x + w * .76, y);
       ctx.lineTo(x + w, y + h * .84);
       ctx.lineTo(x + w, y + h);
       ctx.lineTo(x, y + h);
       ctx.lineTo(x, y + h * .84);
-      ctx.lineTo(x + w * .22, y + r);
-      ctx.quadraticCurveTo(x + w * .24, y, x + w * .24 + r, y);
       ctx.closePath()
     } else if (d.type === "pod") {
       roundRectPath(ctx, x, y, w, h, Math.min(w, h) * .22)
@@ -4212,9 +4211,9 @@
       ctx.lineTo(x + w * .8, y + h * .4);
       ctx.lineTo(x + w * .67, y + h * .4);
       ctx.lineTo(x + w * .68, y + h * .49);
-      ctx.quadraticCurveTo(x + w * .74, y + h * .8, x + w * .97, y + h);
+      ctx.lineTo(x + w * .97, y + h);
       ctx.lineTo(x + w * .03, y + h);
-      ctx.quadraticCurveTo(x + w * .26, y + h * .8, x + w * .32, y + h * .49);
+      ctx.lineTo(x + w * .32, y + h * .49);
       ctx.lineTo(x + w * .33, y + h * .4);
       ctx.lineTo(x + w * .2, y + h * .4);
       ctx.lineTo(x + w * .2, y + h * .13);
@@ -4261,8 +4260,11 @@
       ctx.closePath()
     } else if (d.type === "cone") {
       ogivePath(ctx, x, y, w, h)
-    } else if (d.type === "wheel" || d.type === "legs") {
-      roundRectPath(ctx, x, y, w, h, Math.min(w, h) * .5)
+    } else if (d.type === "wheel") {
+      ctx.beginPath();
+      ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2)
+    } else if (d.type === "legs") {
+      roundRectPath(ctx, x, y, w, h, 0)
     } else if (d.type === "rcs") {
       roundRectPath(ctx, x + w * .1, y, w * .8, h, Math.min(w, h) * .12)
     } else if (d.type === "probe") {
@@ -4338,8 +4340,8 @@
   function ogivePath(ctx, x, y, w, h) {
     ctx.beginPath();
     ctx.moveTo(x, y + h);
-    ctx.bezierCurveTo(x + w * .02, y + h * .5, x + w * .3, y + h * .1, x + w / 2, y);
-    ctx.bezierCurveTo(x + w * .7, y + h * .1, x + w * .98, y + h * .5, x + w, y + h);
+    ctx.lineTo(x + w * .5, y);
+    ctx.lineTo(x + w, y + h);
     ctx.closePath()
   }
 
@@ -4404,9 +4406,9 @@
       ctx.beginPath();
       ctx.moveTo(x + w * .32, y + h * .49);
       ctx.lineTo(x + w * .68, y + h * .49);
-      ctx.quadraticCurveTo(x + w * .74, y + h * .8, x + w * .97, y + h);
+      ctx.lineTo(x + w * .97, y + h);
       ctx.lineTo(x + w * .03, y + h);
-      ctx.quadraticCurveTo(x + w * .26, y + h * .8, x + w * .32, y + h * .49);
+      ctx.lineTo(x + w * .32, y + h * .49);
       ctx.closePath();
       ctx.fillStyle = cylGrad(ctx, x, w, ion ? "#2e4656" : "#2b2d32");
       ctx.fill();
@@ -4416,7 +4418,7 @@
       for (let i = 1; i <= 3; i++) {
         const ty = y + h * (.5 + i * .12),
           f = (ty - (y + h * .49)) / (h * .51);
-        const half = w * (.18 + .29 * f * f);
+        const half = w * (.18 + .29 * f);
         ctx.beginPath();
         ctx.moveTo(x + w / 2 - half, ty);
         ctx.lineTo(x + w / 2 + half, ty);
@@ -4565,7 +4567,26 @@
     return false
   }
 
+  // Optional image textures: map a part id to an image path (e.g. "textures/tankS.png").
+  // The image is stretched over the part's footprint; parts without an entry use the procedural art.
+  const PART_TEXTURE_FILES = {};
+  const partTextureImgs = {};
+  Object.keys(PART_TEXTURE_FILES).forEach(id => {
+    const img = new Image();
+    img.onload = () => {
+      if (typeof buildPalette === "function") buildPalette();
+      if (typeof drawGrid === "function") drawGrid()
+    };
+    img.src = PART_TEXTURE_FILES[id];
+    partTextureImgs[id] = img
+  });
+
   function drawPartShape(ctx, d, x, y, w, h) {
+    const tex = partTextureImgs[d.id];
+    if (tex && tex.complete && tex.naturalWidth) {
+      ctx.drawImage(tex, x, y, w, h);
+      return
+    }
     if (drawPartStyled(ctx, d, x, y, w, h)) return;
     ctx.save();
     buildPartShapePath(ctx, d, x, y, w, h);
